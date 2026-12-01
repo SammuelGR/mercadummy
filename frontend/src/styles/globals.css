@@ -4,6 +4,7 @@
   body {
     @apply antialiased;
 
+    font-family: Manrope, ui-sans-serif, system-ui, sans-serif;
     font-synthesis: none;
     min-height: 100dvh;
     text-rendering: optimizeLegibility;
