@@ -56,7 +56,6 @@ TanStack Query manages catalog, product details, categories, session, cart, and 
 API requests use `credentials: 'include'` with the backend-managed `sid` cookie. The API base URL is configured per environment. The frontend uses API error codes to determine how to handle failures.
 
 - **Catalog.** Load More appends results using `nextCursor`. Changes to search or filters reset pagination.
-- **Catalog search.** Search suggestions and related terms live in the home page components and `utils/catalog-search.ts`. The frontend tries the exact term first and only queries known synonyms when that returns no products (for example, `notebook` may fall back to `laptop`). Pagination keeps the matched term with its cursor. Keep aliases in the utility so a future API-backed autocomplete can replace the suggestion source without changing the catalog page.
 - **Cart.** The header, cart page, and checkout share the same cart data. Cart mutations return the complete updated cart. After a network failure or `503` during an add, the frontend checks the cart before retrying.
 - **Checkout.** Items with a reported issue block confirmation. Retries reuse the same idempotency key for the purchase. The confirmation page uses the checkout response because order history can lag behind.
 
