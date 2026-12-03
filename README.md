@@ -16,7 +16,7 @@ The backend runs as two processes: the **API** and the **outbox worker**, which 
    cp .env.example .env
    ```
 
-2. **Start the databases** (PostgreSQL, MongoDB and Redis). Skip this step if you set the URLs of your own databases in `.env`.
+2. **Start the databases** (PostgreSQL, MongoDB and Redis). Skip this step if you set the URLs of your own databases in `.env`. MongoDB runs the `mongodb/mongodb-atlas-local` image, which includes `mongot`, required by the catalog search. It is a single-node replica set, so `MONGODB_URL` needs `?directConnection=true`.
 
    ```bash
    docker compose up -d --wait
@@ -35,7 +35,7 @@ The backend runs as two processes: the **API** and the **outbox worker**, which 
    npm run start:dev
    ```
 
-5. **Start the worker** in a second terminal. It creates the MongoDB indexes and keeps the views up to date. Without it, the catalog stays empty.
+5. **Start the worker** in a second terminal. It creates the MongoDB indexes, including the search index, and keeps the views up to date. Without it, the catalog stays empty.
 
    ```bash
    npm run start:worker:dev
@@ -77,7 +77,7 @@ To run from a build instead of watch mode, use `npm run build`, then `npm start`
 | `npm run lint`             | Runs ESLint; `npm run lint:fix` applies automatic fixes                                            |
 | `npm run format:check`     | Checks the formatting with Prettier; `npm run format` rewrites the files                           |
 
-The scripts that compile code run `prisma generate` first, so the Prisma client always matches `prisma/schema.prisma`. `admin:create` and `catalog:import` compile to `dist-scripts/`.
+The scripts that compile code run `prisma generate` first, so the Prisma client always matches `prisma/schema.prisma`. `admin:create` compiles to `dist-scripts/`. `catalog:import` imports nothing from the backend, and Node runs `tools/import-dummyjson.ts` directly.
 
 The environment variables are described in `backend/.env.example` and in [Backend Architecture](docs/backend/architecture.md#configuration). The import is detailed in [DummyJSON Extraction](docs/backend/02-dummyjson-extraction.md#running-the-migration).
 

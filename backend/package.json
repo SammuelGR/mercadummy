@@ -7,17 +7,17 @@
   },
   "scripts": {
     "start:dev": "prisma generate && nest start --watch",
-    "start:worker:dev": "prisma generate && nest start --watch --path tsconfig.worker.json --entryFile worker",
+    "start:worker:dev": "prisma generate && nest start --watch --path tsconfig.worker.json --entryFile apps/worker/main",
     "build": "prisma generate && nest build",
-    "start": "node dist/main.js",
-    "start:worker": "node dist/worker.js",
-    "typecheck": "prisma generate && tsc --noEmit",
+    "start": "node dist/apps/api/main.js",
+    "start:worker": "node dist/apps/worker/main.js",
+    "typecheck": "prisma generate && tsc --noEmit && tsc --noEmit -p tools",
     "lint": "prisma generate && eslint .",
     "lint:fix": "prisma generate && eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "admin:create": "prisma generate && tsc --outDir dist-scripts && node dist-scripts/scripts/create-admin.js",
-    "catalog:import": "prisma generate && tsc --outDir dist-scripts && node dist-scripts/scripts/import-dummyjson.js"
+    "admin:create": "prisma generate && tsc --outDir dist-scripts && node dist-scripts/apps/cli/create-admin.js",
+    "catalog:import": "node tools/import-dummyjson.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.6.2",

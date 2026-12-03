@@ -142,7 +142,7 @@ No body. **`204`**: ends the session and expires the cookie. The cart is kept.
 
 | Parameter | Type | Default | Rule |
 |---|---|---|---|
-| `search` | text | | searches the name, ignoring accents and case; up to 100 characters |
+| `search` | text | | every word must start a word of the name, description, brand or SKU, ignoring accents and case; up to 100 characters |
 | `category` | slug | | one category; an unknown slug yields an empty list |
 | `inStock` | `true` or `false` | `false` | `true` shows only stock greater than zero |
 | `cursor` | text | | `nextCursor` from the previous response |

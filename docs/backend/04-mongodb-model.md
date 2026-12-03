@@ -35,7 +35,6 @@ Text was chosen for UUIDs because it is easier to read in the prototype. The bin
 {
   "_id": "b2a6e0d4-1f57-4a93-8c0e-3d9b7a5f2e61",
   "title": "Essence Mascara Lash Princess",
-  "titleSearch": "essence mascara lash princess",
   "thumbnail": "https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp",
   "category": { "id": "4c1f8b2e-9a07-4d5c-b3e6-0f2a7c9d1b48", "slug": "beauty", "name": "Beauty" },
   "price": { "$numberDecimal": "9.99" },
@@ -62,7 +61,6 @@ Text was chosen for UUIDs because it is easier to read in the prototype. The bin
 |---|---|---|---|
 | `_id` | string | `products.id` | direct |
 | `title` | string | `products.title` | direct |
-| `titleSearch` | string | `products.title` | normalized for search |
 | `thumbnail` | string | `products.thumbnail` | direct |
 | `category.id` | string | `categories.id` | embedded |
 | `category.slug` | string | `categories.slug` | embedded |
@@ -82,12 +80,6 @@ Text was chosen for UUIDs because it is easier to read in the prototype. The bin
 Not projected: `external_id`, `updated_at` and, from `details`, `tags`.
 
 ### Computed fields
-
-**`titleSearch`**: without accents and in lowercase. The search term goes through the same function.
-
-```js
-const normalize = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-```
 
 **`discountPercentage`**: `Math.round` over the database value. Rounding is for display only; calculations use the exact PostgreSQL value. When the result is 0, the front end hides the badge.
 
@@ -181,7 +173,26 @@ In addition to the automatic index on `_id`:
 | `categories` | `slug_unique` | `{ slug: 1 }`, unique | no repeated slug |
 | `orders` | `by_user` | `{ userId: 1, createdAt: -1, _id: -1 }` | user history |
 
-Index definitions live in **a single place in the code**: the view schemas in `backend/src/database/mongodb/schemas/`. The worker creates them at startup, before processing events, and the rebuild uses the same definition.
+Index definitions live in **a single place in the code**: the view schemas, `backend/src/read-models/<view>/<view>-view.schema.ts`. The worker creates them at startup, before processing events, through `ViewIndexesService`, which the rebuild also uses.
+
+### Search index
+
+The catalog search uses a MongoDB Search index (Lucene), served by `mongot`. It requires MongoDB Atlas or a deployment with `mongot`; locally, the `mongodb/mongodb-atlas-local` image in `backend/compose.yaml`.
+
+| Collection | Name | Field | Mapping | Use |
+|---|---|---|---|---|
+| `products` | `product_search` | `title`, `description` | `autocomplete`, `edgeGram` 1 to 30, `foldDiacritics` | word prefixes, ignoring case and accents |
+| | | `specifications` | `embeddedDocuments`: `label` as `token`, `value` as `title` | brand and SKU search |
+| | | `isActive` | `boolean` | filter |
+| | | `stock` | `number` | `inStock` filter |
+| | | `category.slug` | `token` | category filter |
+| | | `createdAt`, `_id` | `date`, `token` | catalog order |
+
+`dynamic` is `false`: only these fields are indexed. The filters and the order are inside the index because `$search` must be the first stage of the pipeline.
+
+Search indexes are not schema indexes: `createSearchIndex` fails when the name exists. The worker compares the declared definition with `latestDefinition` and creates or updates the index only when it differs. `mongot` builds it in the background; until the index exists, the search finds nothing. A failure to sync it is logged and retried, without stopping the projection.
+
+`mongot` indexes changes asynchronously, so a product projected a moment ago can take a short time to appear in the search. The catalog without a search term reads the collection directly.
 
 ## Queries per screen
 
@@ -201,30 +212,78 @@ The cart uses `title`, `thumbnail`, `price`, `stock` and `isActive`.
 
 The order is `createdAt` and, on ties, `_id`. With UUID v4, sorting only by `_id` would mix products without any criterion. This way, products created later tend to go to the end of the list.
 
+Without a search term, the query uses the `catalog` and `catalog_by_category` indexes:
+
 ```js
 const filter = { isActive: true };
 if (category) filter['category.slug'] = category;
 if (inStock) filter.stock = { $gt: 0 };            // includes Low Stock
-if (search) filter.titleSearch = { $regex: escapeRegex(normalize(search)) };
-if (cursor) {
-  filter.$or = [
-    { createdAt: { $gt: cursor.createdAt } },
-    { createdAt: cursor.createdAt, _id: { $gt: cursor.id } },
-  ];
-}
+if (cursor) filter.$or = afterCursor(cursor);
 
 const docs = await db.collection('products')
   .find(filter)
   .sort({ createdAt: 1, _id: 1 })
   .limit(limit + 1)
   .toArray();
+
+// afterCursor(cursor):
+// [{ createdAt: { $gt: cursor.createdAt } }, { createdAt: cursor.createdAt, _id: { $gt: cursor.id } }]
 ```
 
+With a search term, the query uses `$search` on the `product_search` index, with the same filters, order and cursor:
+
+```js
+const words = search.match(/[\p{L}\p{N}]+(?:[.'’][\p{L}\p{N}]+)*/gu) ?? [];
+if (words.length === 0) return [];               // no letters or digits: nothing found
+
+const filter = [{ equals: { path: 'isActive', value: true } }];
+if (category) filter.push({ equals: { path: 'category.slug', value: category } });
+if (inStock) filter.push({ range: { path: 'stock', gt: 0 } });
+
+const docs = await db.collection('products').aggregate([
+  {
+    $search: {
+      index: 'product_search',
+      compound: { must: words.map(matchAnyField), filter },
+      sort: { createdAt: 1, _id: 1 },
+    },
+  },
+  ...(cursor ? [{ $match: { $or: afterCursor(cursor) } }] : []),
+  { $limit: limit + 1 },
+]).toArray();
+
+// matchAnyField(query): the word as a prefix in the title, the description, the brand or the SKU
+const matchAnyField = (query) => ({
+  compound: {
+    should: [
+      { autocomplete: { path: 'title', query } },
+      { autocomplete: { path: 'description', query } },
+      {
+        embeddedDocument: {
+          path: 'specifications',
+          operator: {
+            compound: {
+              must: [{ autocomplete: { path: 'specifications.value', query } }],
+              filter: [{ in: { path: 'specifications.label', value: ['Brand', 'SKU'] } }],
+            },
+          },
+        },
+      },
+    ],
+    minimumShouldMatch: 1,
+  },
+});
+```
+
+- Every word of the term must be the **prefix of a word** of the title, the description, the brand or the SKU: `masc` finds "Essence Mascara Lash Princess"; `ascara` finds nothing. Case and accents are ignored on both sides: `CAFE` finds "Café".
+- Different words may match different fields: `glamour palette` finds the product whose brand is "Glamour Beauty" and whose title has "Palette". Of the specifications, only the brand and SKU values are searched: weight, dimensions and warranty are not, so numbers and words such as `lifetime` do not match them. `specifications` is indexed as `embeddedDocuments` so that each value is matched together with its own label; the labels are the `specificationLabels` constants of the schema.
+- The term is split into words like the standard tokenizer that indexes `title`: apostrophes and periods inside a word are kept (`women's`), and anything else separates words (`t-shirt` requires words starting with `t` and with `shirt`). Each word is a separate clause, because a single `autocomplete` clause with several words matches any of them.
+- The order is the catalog order, not relevance, so that Load More works the same with and without a search.
+- The cursor is applied with `$match` after `$search`, which sorts every match. For the prototype's volume, it is enough.
 - If `limit + 1` documents come back, return the first `limit` and build `nextCursor` from the `createdAt` and `_id` of the last one returned. Otherwise, `nextCursor` is `null`.
 - To the API, the cursor is an opaque string, for example the JSON in `base64url`. The API validates its content before building the filter and converts `createdAt` back to `Date`.
 - Changing the search or a filter discards the cursor.
-- `escapeRegex` is mandatory, and `limit` must have a maximum. The values are in `06-api-contract.md`.
-- Substring search does not make good use of an index. For the prototype's volume, it is enough.
+- `limit` must have a maximum. The values are in `06-api-contract.md`.
 
 ## Projection: how the views are updated
 
