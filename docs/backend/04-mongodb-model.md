@@ -182,11 +182,14 @@ The catalog search uses a MongoDB Search index (Lucene), served by `mongot`. It 
 | Collection | Name | Field | Mapping | Use |
 |---|---|---|---|---|
 | `products` | `product_search` | `title`, `description` | `autocomplete`, `edgeGram` 1 to 30, `foldDiacritics` | word prefixes, ignoring case and accents |
-| | | `specifications` | `embeddedDocuments`: `label` as `token`, `value` as `title` | brand and SKU search |
+| | | `title`, `description` | `string` with the `english_folded` analyzer | whole words: stemming, typos and phrases |
+| | | `specifications` | `embeddedDocuments`: `label` as `token`, `value` with both mappings above | brand and SKU search |
 | | | `isActive` | `boolean` | filter |
 | | | `stock` | `number` | `inStock` filter |
 | | | `category.slug` | `token` | category filter |
 | | | `createdAt`, `_id` | `date`, `token` | catalog order |
+
+A field can have several mappings: each operator uses the one of its type (`autocomplete` or `string`). `english_folded` is a custom analyzer declared in the index: the `standard` tokenizer, then `icuFolding` (ignores case and accents) and `porterStemming` (reduces English words to their stem, so "watches" and "watch" are the same word). `lucene.english` also stems, but does not ignore accents.
 
 `dynamic` is `false`: only these fields are indexed. The filters and the order are inside the index because `$search` must be the first stage of the pipeline.
 
@@ -210,7 +213,7 @@ The cart uses `title`, `thumbnail`, `price`, `stock` and `isActive`.
 
 ### Catalog and Load More
 
-The order is `createdAt` and, on ties, `_id`. With UUID v4, sorting only by `_id` would mix products without any criterion. This way, products created later tend to go to the end of the list.
+Without a search term, the catalog order is `createdAt` and, on ties, `_id`. With UUID v4, sorting only by `_id` would mix products without any criterion. This way, products created later tend to go to the end of the list. With a search term, the order is relevance, with ties in catalog order.
 
 Without a search term, the query uses the `catalog` and `catalog_by_category` indexes:
 
@@ -230,7 +233,7 @@ const docs = await db.collection('products')
 // [{ createdAt: { $gt: cursor.createdAt } }, { createdAt: cursor.createdAt, _id: { $gt: cursor.id } }]
 ```
 
-With a search term, the query uses `$search` on the `product_search` index, with the same filters, order and cursor:
+With a search term, the query uses `$search` on the `product_search` index, with the same filters, sorted by relevance:
 
 ```js
 const words = search.match(/[\p{L}\p{N}]+(?:[.'’][\p{L}\p{N}]+)*/gu) ?? [];
@@ -244,44 +247,67 @@ const docs = await db.collection('products').aggregate([
   {
     $search: {
       index: 'product_search',
-      compound: { must: words.map(matchAnyField), filter },
-      sort: { createdAt: 1, _id: 1 },
+      compound: { must: words.map(matchWord), should: phraseBonus(words), filter },
+      sort: { score: { $meta: 'searchScore' }, createdAt: 1, _id: 1 },
+      ...(cursor ? { searchAfter: cursor.token } : {}),
     },
   },
-  ...(cursor ? [{ $match: { $or: afterCursor(cursor) } }] : []),
   { $limit: limit + 1 },
+  { $addFields: { searchToken: { $meta: 'searchSequenceToken' } } },
 ]).toArray();
 
-// matchAnyField(query): the word as a prefix in the title, the description, the brand or the SKU
-const matchAnyField = (query) => ({
+// matchWord(word): the word in the title (weight 3), the description, the brand or the SKU,
+// by prefix, by stem or, for words of 5 letters or more, as a whole word with one typo
+const matchWord = (word) => ({
   compound: {
     should: [
-      { autocomplete: { path: 'title', query } },
-      { autocomplete: { path: 'description', query } },
-      {
-        embeddedDocument: {
-          path: 'specifications',
-          operator: {
-            compound: {
-              must: [{ autocomplete: { path: 'specifications.value', query } }],
-              filter: [{ in: { path: 'specifications.label', value: ['Brand', 'SKU'] } }],
-            },
-          },
-        },
-      },
+      { autocomplete: { path: 'title', query: word, score: { boost: { value: 3 } } } },
+      { autocomplete: { path: 'description', query: word } },
+      spec({ autocomplete: { path: 'specifications.value', query: word } }),
+      { text: { path: 'title', query: word, score: { boost: { value: 3 } } } },
+      { text: { path: 'description', query: word } },
+      ...(word.length >= 5 ? [
+        { text: { path: 'title', query: word, fuzzy, score: { constant: { value: 1.5 } } } },
+        { text: { path: 'description', query: word, fuzzy, score: { constant: { value: 0.5 } } } },
+        spec({ text: { path: 'specifications.value', query: word, fuzzy, score: { constant: { value: 0.5 } } } }),
+      ] : []),
     ],
     minimumShouldMatch: 1,
   },
 });
+const fuzzy = { maxEdits: 1, prefixLength: 1 };
+
+// spec(operator): a brand or SKU value that matches the operator
+const spec = (operator) => ({
+  embeddedDocument: {
+    path: 'specifications',
+    operator: {
+      compound: {
+        must: [operator],
+        filter: [{ in: { path: 'specifications.label', value: ['Brand', 'SKU'] } }],
+      },
+    },
+  },
+});
+
+// phraseBonus(words): optional clauses that only add score, for terms of 2 words or more
+const phraseBonus = (words) => words.length < 2 ? [] : [
+  { phrase: { path: 'title', query: words.join(' '), slop: 2, score: { boost: { value: 3 } } } },
+  { phrase: { path: 'description', query: words.join(' '), slop: 2 } },
+];
 ```
 
-- Every word of the term must be the **prefix of a word** of the title, the description, the brand or the SKU: `masc` finds "Essence Mascara Lash Princess"; `ascara` finds nothing. Case and accents are ignored on both sides: `CAFE` finds "Café".
+- Every word of the term must match a word of the title, the description, the brand or the SKU in one of three ways. Case and accents are ignored on both sides: `CAFE` finds "Café".
+  - **Prefix:** `masc` finds "Essence Mascara Lash Princess"; `ascara` finds nothing.
+  - **Stem:** `watches` finds "Watch", and `shirts` finds "Shirt".
+  - **Typo:** a word of 5 letters or more may have one wrong, missing, extra or swapped letter after a correct first letter: `wacth` finds "Watch", `earphnes` finds "Earphones", `glamuor` finds the brand "Glamour Beauty". It compares whole words: compared with prefixes, almost any short word is one edit away from some prefix (`masc` would find "MacBook"). For the same reason, shorter words do not tolerate typos.
 - Different words may match different fields: `glamour palette` finds the product whose brand is "Glamour Beauty" and whose title has "Palette". Of the specifications, only the brand and SKU values are searched: weight, dimensions and warranty are not, so numbers and words such as `lifetime` do not match them. `specifications` is indexed as `embeddedDocuments` so that each value is matched together with its own label; the labels are the `specificationLabels` constants of the schema.
 - The term is split into words like the standard tokenizer that indexes `title`: apostrophes and periods inside a word are kept (`women's`), and anything else separates words (`t-shirt` requires words starting with `t` and with `shirt`). Each word is a separate clause, because a single `autocomplete` clause with several words matches any of them.
-- The order is the catalog order, not relevance, so that Load More works the same with and without a search.
-- The cursor is applied with `$match` after `$search`, which sorts every match. For the prototype's volume, it is enough.
-- If `limit + 1` documents come back, return the first `limit` and build `nextCursor` from the `createdAt` and `_id` of the last one returned. Otherwise, `nextCursor` is `null`.
-- To the API, the cursor is an opaque string, for example the JSON in `base64url`. The API validates its content before building the filter and converts `createdAt` back to `Date`.
+- **Relevance:** the score is the sum of the Lucene scores of the matching clauses, which favor rare words and short fields. A title match weighs 3 times more than a description, brand or SKU match. A typo match has a fixed low score (1.5 in the title, 0.5 elsewhere), so exact matches come first; among results found only through typos, the order is mostly the catalog order. Results with the same score follow the catalog order, which makes the order deterministic.
+- **Phrase bonus:** with 2 words or more, products where they appear within 2 positions of each other, in any order, earn extra score: `gold watch` puts "Watch Gold for Women" first. The bonus never removes a result.
+- If `limit + 1` documents come back, return the first `limit` and build `nextCursor` from the last one returned. Otherwise, `nextCursor` is `null`.
+- **Cursor:** to the API, it is an opaque string: JSON in `base64url` with a `kind`. Without a search term, it is `catalog`, with the `createdAt` and `_id` of the last product; the API converts `createdAt` back to `Date`. With a search term, it is `search`, with the last result's `searchSequenceToken`, which the next page passes to `searchAfter`.
+- A cursor only continues the mode that produced it: a `catalog` cursor with a search term, or a `search` cursor without one, is rejected. A token that MongoDB rejects (`"searchAfter" Invalid format for token value`) is also an invalid cursor, not a server error.
 - Changing the search or a filter discards the cursor.
 - `limit` must have a maximum. The values are in `06-api-contract.md`.
 

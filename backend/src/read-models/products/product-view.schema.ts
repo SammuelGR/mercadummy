@@ -95,8 +95,15 @@ const searchableText = {
   foldDiacritics: true,
 } as const;
 
-/** Text fields matched by the catalog search, besides the searchable specifications. */
-export const productSearchPaths = ['title', 'description'] as const;
+/** Analyzer of `stemmedText`: standard words, without case or accents, reduced to their English stem. */
+const stemmedAnalyzer = {
+  name: 'english_folded',
+  tokenizer: { type: 'standard' },
+  tokenFilters: [{ type: 'icuFolding' }, { type: 'porterStemming' }],
+} as const;
+
+/** Whole words for the `text` and `phrase` operators: "watches" and "watch" are the same word. */
+const stemmedText = { type: 'string', analyzer: stemmedAnalyzer.name } as const;
 
 /** Specifications whose values the catalog search matches; the others are not searched. */
 export const searchableSpecificationLabels = [specificationLabels.brand, specificationLabels.sku];
@@ -106,19 +113,25 @@ export const searchableSpecificationLabels = [specificationLabels.brand, specifi
  * schema indexes: `ViewIndexesService` reconciles it by name, because `createSearchIndex` fails when the name
  * already exists.
  *
- * The text fields are indexed for word-prefix matching. `specifications` is indexed as embedded documents, so
- * a query can match a value together with its label and search only `searchableSpecificationLabels`. The
- * other fields serve the catalog filters and order inside `$search`, which must be the first stage.
+ * The text fields (`title`, `description` and the specification values) are indexed twice: for word-prefix
+ * matching (`autocomplete`) and as stemmed whole words (`text`, with or without typos, and `phrase`).
+ * `specifications` is indexed as embedded documents, so a query can match a value together with its label and
+ * search only `searchableSpecificationLabels`. The other fields serve the catalog filters and order inside
+ * `$search`, which must be the first stage.
  */
 export const productSearchIndex = {
   name: 'product_search',
   definition: {
+    analyzers: [stemmedAnalyzer],
     mappings: {
       dynamic: false,
       fields: {
-        title: searchableText,
-        description: searchableText,
-        specifications: { type: 'embeddedDocuments', fields: { label: { type: 'token' }, value: searchableText } },
+        title: [searchableText, stemmedText],
+        description: [searchableText, stemmedText],
+        specifications: {
+          type: 'embeddedDocuments',
+          fields: { label: { type: 'token' }, value: [searchableText, stemmedText] },
+        },
         isActive: { type: 'boolean' },
         stock: { type: 'number' },
         category: { type: 'document', fields: { slug: { type: 'token' } } },

@@ -31,7 +31,7 @@ export class ListProductsQueryDto {
   /** Opaque `nextCursor` of the previous page; its content is validated by the query handler. */
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @MaxLength(1000)
   cursor?: string;
 
   @IsOptional()

@@ -25,3 +25,8 @@ export function isDuplicateIdError(error: unknown): boolean {
 function isBeforeInitialConnectionError(error: unknown): boolean {
   return error instanceof MongooseError && error.message.includes('before initial connection is complete');
 }
+
+/** `$search` rejected the `searchAfter` token: it was not produced by `searchSequenceToken`. */
+export function isInvalidSearchAfterError(error: unknown): boolean {
+  return error instanceof mongo.MongoServerError && error.message.includes('"searchAfter"');
+}

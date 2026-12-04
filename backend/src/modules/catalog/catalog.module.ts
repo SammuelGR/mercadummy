@@ -11,6 +11,7 @@ import { ListCategoriesHandler } from './queries/list-categories.query.js';
 import { ListProductsHandler } from './queries/list-products.query.js';
 import { CategoriesMongoRepository } from './repositories/mongo/categories-mongodb.repository.js';
 import { CategoriesPostgresRepository } from './repositories/postgres/categories-postgres.repository.js';
+import { ProductSearchMongoRepository } from './repositories/mongo/product-search-mongodb.repository.js';
 import { ProductsMongoRepository } from './repositories/mongo/products-mongodb.repository.js';
 import { ProductsPostgresRepository } from './repositories/postgres/products-postgres.repository.js';
 
@@ -27,6 +28,7 @@ import { ProductsPostgresRepository } from './repositories/postgres/products-pos
     ProductsPostgresRepository,
     CategoriesMongoRepository,
     ProductsMongoRepository,
+    ProductSearchMongoRepository,
   ],
 })
 export class CatalogModule {}

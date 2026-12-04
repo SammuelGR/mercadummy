@@ -142,7 +142,7 @@ No body. **`204`**: ends the session and expires the cookie. The cart is kept.
 
 | Parameter | Type | Default | Rule |
 |---|---|---|---|
-| `search` | text | | every word must start a word of the name, description, brand or SKU, ignoring accents and case; up to 100 characters |
+| `search` | text | | every word must match a word of the name, description, brand or SKU, as its prefix, with the same stem (`watches` finds "watch") or, with 5 letters or more, with one typo; ignores accents and case; up to 100 characters |
 | `category` | slug | | one category; an unknown slug yields an empty list |
 | `inStock` | `true` or `false` | `false` | `true` shows only stock greater than zero |
 | `cursor` | text | | `nextCursor` from the previous response |
@@ -172,9 +172,10 @@ No body. **`204`**: ends the session and expires the cookie. The cart is kept.
 - `price` is the full price. `discountPercentage` is the integer shown on the badge; with `0`, the front end hides the badge.
 - `rating` may be missing.
 - `availabilityStatus`: `In Stock`, `Low Stock` or `Out of Stock`.
-- When the search or filters change, the front end discards the cursor.
+- **Order:** without `search`, catalog order: older products first. With `search`, relevance: matches in the name weigh more than matches in the description, brand or SKU, exact matches more than matches with a typo, and words close together more than scattered ones; ties follow the catalog order.
+- `nextCursor` is opaque and only continues the same listing: the same `search`, `category` and `inStock`. When the search or filters change, the front end discards the cursor.
 
-**Errors:** an invalid cursor or parameter yields `400 VALIDATION_ERROR`.
+**Errors:** an invalid cursor or parameter yields `400 VALIDATION_ERROR`, including a cursor from a listing with `search` used without it, or the opposite.
 
 ### `GET /products/:id`
 

@@ -1,16 +1,38 @@
 import { isUUID } from 'class-validator';
 
-/** Position after the last product of a page, in the catalog order (`createdAt`, then `_id`). */
-export interface ProductCursor {
+/** Position after the last product of a page. Each listing mode has its own kind of cursor. */
+export type ProductCursor = CatalogCursor | SearchCursor;
+
+/** Without a search term: the catalog order (`createdAt`, then `_id`). */
+export interface CatalogCursor {
+  kind: 'catalog';
   createdAt: Date;
   id: string;
 }
 
+/** With a search term: the `searchSequenceToken` of the last result, in relevance order. */
+export interface SearchCursor {
+  kind: 'search';
+  token: string;
+}
+
+/** A search cursor whose token MongoDB rejected, although it passed `decodeProductCursor`. */
+export class InvalidProductCursorError extends Error {
+  constructor() {
+    super('Invalid product cursor.');
+  }
+}
+
 const base64UrlPattern = /^[A-Za-z0-9_-]+$/;
+const searchTokenPattern = /^[A-Za-z0-9+/]+={0,2}$/;
+const maxSearchTokenLength = 512;
 
 /** Encodes the cursor as base64url JSON; clients treat it as an opaque string. */
 export function encodeProductCursor(cursor: ProductCursor): string {
-  const payload = { createdAt: cursor.createdAt.toISOString(), id: cursor.id };
+  const payload =
+    cursor.kind === 'catalog'
+      ? { kind: cursor.kind, createdAt: cursor.createdAt.toISOString(), id: cursor.id }
+      : { kind: cursor.kind, token: cursor.token };
   return Buffer.from(JSON.stringify(payload)).toString('base64url');
 }
 
@@ -32,7 +54,18 @@ export function decodeProductCursor(cursor: string): ProductCursor | null {
     return null;
   }
 
-  const { createdAt, id } = payload as Record<string, unknown>;
+  const fields = payload as Record<string, unknown>;
+  switch (fields.kind) {
+    case 'catalog':
+      return decodeCatalogCursor(fields);
+    case 'search':
+      return decodeSearchCursor(fields);
+    default:
+      return null;
+  }
+}
+
+function decodeCatalogCursor({ createdAt, id }: Record<string, unknown>): CatalogCursor | null {
   if (typeof createdAt !== 'string' || typeof id !== 'string' || !isUUID(id)) {
     return null;
   }
@@ -43,5 +76,14 @@ export function decodeProductCursor(cursor: string): ProductCursor | null {
     return null;
   }
 
-  return { createdAt: date, id };
+  return { kind: 'catalog', createdAt: date, id };
+}
+
+/** The token's content is checked by MongoDB, which rejects a token it did not produce. */
+function decodeSearchCursor({ token }: Record<string, unknown>): SearchCursor | null {
+  if (typeof token !== 'string' || token.length > maxSearchTokenLength || !searchTokenPattern.test(token)) {
+    return null;
+  }
+
+  return { kind: 'search', token };
 }
