@@ -23,11 +23,13 @@ services:
       start_period: 10s
 
   mongodb:
-    image: mongo:8.3
+    image: mongodb/mongodb-atlas-local
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
-      - mongodb-data:/data/db
+      - mongodb-atlas-data:/data/db
+      - configdb:/data/configdb
+      - mongot:/data/mongot
     healthcheck:
       test:
         - CMD
@@ -58,5 +60,7 @@ services:
 
 volumes:
   postgres-data:
-  mongodb-data:
+  mongodb-atlas-data:
+  configdb:
+  mongot:
   redis-data:
