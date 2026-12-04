@@ -90,6 +90,8 @@ The API also expires the cookie. The cart is kept.
 
 Only authenticated users have a cart. The `userId` **always comes from the session**, never from the body or the URL.
 
+The cart routes read products, including their stock and whether they are active, from the MongoDB `products` view, never from PostgreSQL. The cart holds only ephemeral data and must stay consistent with what the user sees in the catalog, which is served by the same view. PostgreSQL is used only at checkout.
+
 ### Structure
 
 ```redis
@@ -120,14 +122,14 @@ The quantity sent is **added** to the quantity already in the cart.
 local current = tonumber(redis.call('HGET', KEYS[1], ARGV[1]) or '0')
 local updated = current + tonumber(ARGV[2])
 if updated > tonumber(ARGV[3]) then
-  return -1
+  return {0, current}
 end
 redis.call('HSET', KEYS[1], ARGV[1], updated)
 redis.call('EXPIRE', KEYS[1], ARGV[4])
-return updated
+return {1, updated}
 ```
 
-Return `-1`: respond `409 INSUFFICIENT_STOCK`. The expiration is `604800`.
+Return `{0, current}`: respond `409 INSUFFICIENT_STOCK`, with `requested` equal to `current` plus the quantity sent. The expiration is `604800`.
 
 ### Change quantity: `PUT /cart/items/:productId`
 

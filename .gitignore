@@ -1,3 +1,10 @@
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Dependencies
+node_modules/
+
+# Postman local workspace
+.postman/
+postman/
