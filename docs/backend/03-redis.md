@@ -192,7 +192,7 @@ The front end generates an `idempotencyKey` UUID when it opens checkout and rese
 1. Validate the session.
 2. Look in PostgreSQL for an order with the same user and `idempotencyKey`. If it exists, clean up the cart with its items (step 5) and return that order.
 3. Read the cart. If it is empty, respond `409 CART_EMPTY`.
-4. In a PostgreSQL transaction, validate and decrease stock, use the PostgreSQL prices and store the order with status `CONFIRMED`, its items and the `OrderPlaced` event in the outbox. If the transaction fails **for any reason**, repeat the lookup from step 2 before responding with an error.
+4. In a PostgreSQL transaction, lock the cart products in id order, validate and decrease stock, use the PostgreSQL prices and store the order with status `CONFIRMED`, its items, a `ProductStockChanged` event for each product and the `OrderPlaced` event in the outbox. If the transaction fails **for any reason**, repeat the lookup from step 2 before responding with an error.
 5. After the commit, remove the purchased items from the cart.
 
 Step 2 comes before reading the cart because, on a retry, the cart may already be empty. The new lookup in step 4 covers two simultaneous requests with the same key: the second may fail due to a duplicate key or insufficient stock, even though the order already exists.
