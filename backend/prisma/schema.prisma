@@ -1,6 +1,6 @@
 generator client {
   provider            = "prisma-client"
-  output              = "../src/database/postgres/generated"
+  output              = "../src/infrastructure/postgres/generated"
   moduleFormat        = "esm"
   importFileExtension = "js"
 }
