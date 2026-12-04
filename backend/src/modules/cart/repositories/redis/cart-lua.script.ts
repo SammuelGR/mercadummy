@@ -21,3 +21,15 @@ export const cartSetScript = `
   redis.call('EXPIRE', KEYS[1], ARGV[3])
   return 1
 `;
+
+// cart-checkout-cleanup: removes each purchased item only if its quantity is still the purchased one, so items
+// added or changed during checkout are kept. Does not renew the expiration. Returns the number of items removed.
+export const cartCheckoutCleanupScript = `
+  local removed = 0
+  for i = 1, #ARGV, 2 do
+    if redis.call('HGET', KEYS[1], ARGV[i]) == ARGV[i + 1] then
+      removed = removed + redis.call('HDEL', KEYS[1], ARGV[i])
+    end
+  end
+  return removed
+`;

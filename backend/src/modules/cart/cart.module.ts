@@ -23,5 +23,7 @@ import { CartRedisRepository } from './repositories/redis/cart-redis.repository.
     CartRedisRepository,
     CartProductsMongoRepository,
   ],
+  // Checkout reads the cart and removes the purchased items.
+  exports: [CartRedisRepository],
 })
 export class CartModule {}

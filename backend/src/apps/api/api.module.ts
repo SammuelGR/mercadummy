@@ -7,6 +7,7 @@ import { RedisModule } from '../../infrastructure/redis/redis.module.js';
 import { AuthModule } from '../../modules/auth/auth.module.js';
 import { CartModule } from '../../modules/cart/cart.module.js';
 import { CatalogModule } from '../../modules/catalog/catalog.module.js';
+import { OrdersModule } from '../../modules/orders/orders.module.js';
 
 /** Root module of the API process. */
 @Module({
@@ -19,6 +20,7 @@ import { CatalogModule } from '../../modules/catalog/catalog.module.js';
     AuthModule,
     CatalogModule,
     CartModule,
+    OrdersModule,
   ],
 })
 export class ApiModule {}
