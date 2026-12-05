@@ -1,21 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import '@/i18n';
 import '@/styles/globals.css';
 
-import { routeTree } from './routeTree.gen';
+import AppRouterProvider from '@/routes/-RouterProvider';
+import { ApiError } from '@/services/api';
 
-const queryClient = new QueryClient();
-const router = createRouter({ routeTree });
+const MAX_QUERY_RETRIES = 2;
 
-declare module '@tanstack/react-router' {
-  interface Register {
-    router: typeof router;
-  }
-}
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+          return false;
+        }
+
+        return failureCount < MAX_QUERY_RETRIES;
+      },
+    },
+  },
+});
 
 const root = document.getElementById('root');
 
@@ -26,7 +33,7 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AppRouterProvider />
     </QueryClientProvider>
   </StrictMode>,
 );

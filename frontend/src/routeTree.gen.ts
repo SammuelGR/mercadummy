@@ -9,50 +9,93 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as SharedRouteRouteImport } from './routes/_shared/route'
+import { Route as SharedIndexRouteImport } from './routes/_shared/index'
+import { Route as SharedProductsIdIndexRouteImport } from './routes/_shared/products/$id/index'
 
-const IndexRoute = IndexRouteImport.update({
+const SharedRouteRoute = SharedRouteRouteImport.update({
+  id: '/_shared',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedIndexRoute = SharedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SharedRouteRoute,
+} as any)
+const SharedProductsIdIndexRoute = SharedProductsIdIndexRouteImport.update({
+  id: '/products/$id/',
+  path: '/products/$id/',
+  getParentRoute: () => SharedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof SharedIndexRoute
+  '/products/$id/': typeof SharedProductsIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof SharedIndexRoute
+  '/products/$id': typeof SharedProductsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_shared': typeof SharedRouteRouteWithChildren
+  '/_shared/': typeof SharedIndexRoute
+  '/_shared/products/$id/': typeof SharedProductsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/products/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/products/$id'
+  id: '__root__' | '/_shared' | '/_shared/' | '/_shared/products/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  SharedRouteRoute: typeof SharedRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_shared': {
+      id: '/_shared'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SharedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shared/': {
+      id: '/_shared/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SharedIndexRouteImport
+      parentRoute: typeof SharedRouteRoute
+    }
+    '/_shared/products/$id/': {
+      id: '/_shared/products/$id/'
+      path: '/products/$id'
+      fullPath: '/products/$id/'
+      preLoaderRoute: typeof SharedProductsIdIndexRouteImport
+      parentRoute: typeof SharedRouteRoute
     }
   }
 }
 
+interface SharedRouteRouteChildren {
+  SharedIndexRoute: typeof SharedIndexRoute
+  SharedProductsIdIndexRoute: typeof SharedProductsIdIndexRoute
+}
+
+const SharedRouteRouteChildren: SharedRouteRouteChildren = {
+  SharedIndexRoute: SharedIndexRoute,
+  SharedProductsIdIndexRoute: SharedProductsIdIndexRoute,
+}
+
+const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
+  SharedRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  SharedRouteRoute: SharedRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
