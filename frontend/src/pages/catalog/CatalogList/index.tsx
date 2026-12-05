@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import Skeleton from '@/components/Skeleton';
+import { Skeleton } from '@/components';
 import type { Product } from '@/types/product';
 
 import CatalogListItem from './CatalogListItem';

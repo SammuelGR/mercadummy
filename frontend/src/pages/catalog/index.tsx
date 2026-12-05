@@ -2,7 +2,7 @@ import { CircleAlert as CircleAlertIcon, SearchX as SearchXIcon } from 'lucide-r
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import StateCard from '@/components/StateCard';
+import { StateCard } from '@/components';
 import { useCategories } from '@/hooks/useCategories';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useProducts } from '@/hooks/useProducts';
@@ -36,14 +36,8 @@ export default function CatalogPage() {
   }
 
   return (
-    <main className="relative min-h-dvh overflow-x-clip bg-radial-[at_50%_0%] from-selected/35 via-background to-background">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 size-80 rounded-full bg-radial from-accent/15
-          via-selected/25 to-transparent blur-3xl sm:size-112"
-      />
-
-      <div className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <main className="relative flex-1">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="space-y-3">
           <header className="space-y-2">
             <h1 className="flex items-center gap-3 text-xs font-medium tracking-[0.25em] text-accent uppercase">

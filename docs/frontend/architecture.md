@@ -11,6 +11,7 @@ The [screen specifications](screens.md) define routes, navigation, and user inte
 | Application | React, TypeScript, Vite |
 | Routing | TanStack Router with file-based routing |
 | Server state and HTTP | TanStack Query, Fetch API |
+| Forms and validation | TanStack Form, Zod |
 | Styling and icons | Tailwind CSS, Lucide React |
 | Internationalization | i18next, react-i18next |
 | Testing | Vitest, React Testing Library |
@@ -51,7 +52,7 @@ Session state comes from `GET /auth/me`. A `401 UNAUTHENTICATED` identifies a vi
 
 ## State and API Integration
 
-TanStack Query manages catalog, product details, categories, session, cart, and order history. React manages form input and local interface state. Cached cart and order data is scoped to the authenticated user.
+TanStack Query manages catalog, product details, categories, session, cart, and order history. TanStack Form and Zod manage form state and client-side validation, and React manages local interface state. Cached cart and order data is scoped to the authenticated user.
 
 API requests use `credentials: 'include'` with the backend-managed `sid` cookie. The API base URL is configured per environment. The frontend uses API error codes to determine how to handle failures.
 

@@ -2,7 +2,7 @@ import { ChevronDown as ChevronDownIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Skeleton from '@/components/Skeleton';
+import { Skeleton } from '@/components';
 import type { Category } from '@/types/category';
 import { cn } from '@/utils/cn';
 

@@ -1,7 +1,8 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ShoppingCart as ShoppingCartIcon, Star as StarIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { useSession } from '@/hooks/useSession';
 import type { AvailabilityStatus, Product } from '@/types/product';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/formatters/currency';
@@ -18,7 +19,19 @@ const availability = {
 
 export default function CatalogListItem({ product }: CatalogListItemProps) {
   const { t } = useTranslation('catalog');
+  const navigate = useNavigate();
+  const { isAuthenticated, isLoading } = useSession();
   const stockStatus = availability[product.availabilityStatus];
+
+  function handleAddToCart() {
+    if (isLoading) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      void navigate({ to: '/login' });
+    }
+  }
 
   return (
     <li
@@ -82,6 +95,7 @@ export default function CatalogListItem({ product }: CatalogListItemProps) {
               enabled:hover:from-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
               disabled:border-border disabled:bg-surface-raised disabled:bg-none disabled:text-text-muted"
             disabled={product.availabilityStatus === 'Out of Stock'}
+            onClick={handleAddToCart}
             type="button"
           >
             <ShoppingCartIcon aria-hidden="true" className="size-4" />

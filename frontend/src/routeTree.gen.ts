@@ -9,10 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PublicRouteRouteImport } from './routes/_public/route'
 import { Route as SharedRouteRouteImport } from './routes/_shared/route'
 import { Route as SharedIndexRouteImport } from './routes/_shared/index'
+import { Route as PublicLoginIndexRouteImport } from './routes/_public/login/index'
+import { Route as PublicRegisterIndexRouteImport } from './routes/_public/register/index'
 import { Route as SharedProductsIdIndexRouteImport } from './routes/_shared/products/$id/index'
 
+const PublicRouteRoute = PublicRouteRouteImport.update({
+  id: '/_public',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SharedRouteRoute = SharedRouteRouteImport.update({
   id: '/_shared',
   getParentRoute: () => rootRouteImport,
@@ -22,6 +29,16 @@ const SharedIndexRoute = SharedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SharedRouteRoute,
 } as any)
+const PublicLoginIndexRoute = PublicLoginIndexRouteImport.update({
+  id: '/login/',
+  path: '/login/',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicRegisterIndexRoute = PublicRegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
 const SharedProductsIdIndexRoute = SharedProductsIdIndexRouteImport.update({
   id: '/products/$id/',
   path: '/products/$id/',
@@ -30,32 +47,54 @@ const SharedProductsIdIndexRoute = SharedProductsIdIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof SharedIndexRoute
+  '/login/': typeof PublicLoginIndexRoute
+  '/register/': typeof PublicRegisterIndexRoute
   '/products/$id/': typeof SharedProductsIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof SharedIndexRoute
+  '/login': typeof PublicLoginIndexRoute
+  '/register': typeof PublicRegisterIndexRoute
   '/products/$id': typeof SharedProductsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_public': typeof PublicRouteRouteWithChildren
   '/_shared': typeof SharedRouteRouteWithChildren
   '/_shared/': typeof SharedIndexRoute
+  '/_public/login/': typeof PublicLoginIndexRoute
+  '/_public/register/': typeof PublicRegisterIndexRoute
   '/_shared/products/$id/': typeof SharedProductsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/products/$id/'
+  fullPaths: '/' | '/login/' | '/register/' | '/products/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/products/$id'
-  id: '__root__' | '/_shared' | '/_shared/' | '/_shared/products/$id/'
+  to: '/' | '/login' | '/register' | '/products/$id'
+  id:
+    | '__root__'
+    | '/_public'
+    | '/_shared'
+    | '/_shared/'
+    | '/_public/login/'
+    | '/_public/register/'
+    | '/_shared/products/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  PublicRouteRoute: typeof PublicRouteRouteWithChildren
   SharedRouteRoute: typeof SharedRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_shared': {
       id: '/_shared'
       path: ''
@@ -70,6 +109,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SharedIndexRouteImport
       parentRoute: typeof SharedRouteRoute
     }
+    '/_public/login/': {
+      id: '/_public/login/'
+      path: '/login'
+      fullPath: '/login/'
+      preLoaderRoute: typeof PublicLoginIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/register/': {
+      id: '/_public/register/'
+      path: '/register'
+      fullPath: '/register/'
+      preLoaderRoute: typeof PublicRegisterIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
     '/_shared/products/$id/': {
       id: '/_shared/products/$id/'
       path: '/products/$id'
@@ -79,6 +132,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface PublicRouteRouteChildren {
+  PublicLoginIndexRoute: typeof PublicLoginIndexRoute
+  PublicRegisterIndexRoute: typeof PublicRegisterIndexRoute
+}
+
+const PublicRouteRouteChildren: PublicRouteRouteChildren = {
+  PublicLoginIndexRoute: PublicLoginIndexRoute,
+  PublicRegisterIndexRoute: PublicRegisterIndexRoute,
+}
+
+const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
+  PublicRouteRouteChildren,
+)
 
 interface SharedRouteRouteChildren {
   SharedIndexRoute: typeof SharedIndexRoute
@@ -95,6 +162,7 @@ const SharedRouteRouteWithChildren = SharedRouteRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  PublicRouteRoute: PublicRouteRouteWithChildren,
   SharedRouteRoute: SharedRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
