@@ -4,7 +4,7 @@
 
 | Route           | Screen          | Access    | Responsibilities                                                                                                                                                                   |
 | --------------- | --------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`             | Home / Catalog  | `shared`  | Display products, search by name, filter by category and availability, and provide access to product details.                                                                      |
+| `/`             | Home / Catalog  | `shared`  | Display products, search by name, filter by category and availability, provide access to product details, and allow authenticated users to add products to the cart. |
 | `/products/$id` | Product Details | `shared`  | Display product images, description, price, specifications and stock availability. Allow authenticated users to add products to the cart.                                          |
 | `/login`        | Login           | `public`  | Authenticate existing users and provide navigation to registration.                                                                                                                |
 | `/register`     | Register        | `public`  | Allow visitors to create an account and access the application.                                                                                                                    |
@@ -109,7 +109,7 @@ Provide navigation to the catalog, shopping cart, order history, and authenticat
 
 #### Responsibilities
 
-Display the product catalog and allow users to search, filter, and browse products.
+Display the product catalog and allow users to search, filter, browse products, and add available products to their shopping cart.
 
 #### Components
 
@@ -125,6 +125,7 @@ Display the product catalog and allow users to search, filter, and browse produc
   - Rating.
   - Discount.
   - Stock availability.
+  - Add to Cart button (disabled when out of stock).
 - **Load More:** Load additional products into the existing grid.
 
 #### Layout
@@ -138,6 +139,8 @@ Display the product catalog and allow users to search, filter, and browse produc
 #### Interactions
 
 - Selecting a product opens `/products/$id`.
+- Authenticated users can add one unit of an available product to their cart directly from its card.
+- Visitors attempting to add a product to their cart are redirected to `/login`.
 - Searching or changing filters updates the product list and resets incremental loading.
 - Clicking Load More appends the next set of products.
 

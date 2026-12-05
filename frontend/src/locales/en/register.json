@@ -1,0 +1,56 @@
+{
+  "eyebrow": "Join Mercadummy",
+  "title": "Create Account",
+  "fields": {
+    "fullName": {
+      "label": "Full name",
+      "placeholder": "Enter your full name"
+    },
+    "email": {
+      "label": "Email",
+      "placeholder": "you@example.com"
+    },
+    "password": {
+      "label": "Password",
+      "placeholder": "At least 8 characters"
+    },
+    "confirmPassword": {
+      "label": "Confirm password",
+      "placeholder": "Re-enter your password"
+    }
+  },
+  "validation": {
+    "fullName": {
+      "required": "Full name is required",
+      "maxLength": "Full name must be at most 150 characters"
+    },
+    "email": {
+      "required": "Email is required",
+      "invalid": "Enter a valid email address",
+      "maxLength": "Email must be at most 254 characters"
+    },
+    "password": {
+      "required": "Password is required",
+      "minLength": "Password must be at least 8 characters",
+      "maxLength": "Password must be at most 128 characters"
+    },
+    "confirmPassword": {
+      "required": "Please confirm your password",
+      "mismatch": "Passwords do not match"
+    }
+  },
+  "errors": {
+    "emailInUse": "This email is already registered",
+    "validation": "Please review your information and try again",
+    "unexpected": "Something went wrong. Please try again",
+    "fields": {
+      "fullName": "Enter a valid full name",
+      "email": "Enter a valid email address",
+      "password": "Enter a valid password"
+    }
+  },
+  "submit": "Register",
+  "submitting": "Creating account...",
+  "loginPrompt": "Already have an account?",
+  "loginLink": "Login"
+}

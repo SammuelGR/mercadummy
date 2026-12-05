@@ -15,7 +15,8 @@ Mercadummy uses matte, violet-tinted dark surfaces and warm pink accents. Distin
 | `surface-raised`                | `#242031`                         | Inputs, popovers, and the default product image background |
 | `border`                        | `#3B344B`                         | Card edges and decorative dividers                         |
 | `control-border`                | `#81728F`                         | Input and outlined-control boundaries                      |
-| `text`                          | `#F6F2FA`                         | Headings, body text, and prices                            |
+| `text`                          | `#F6F2FA`                         | Headings and default body text                             |
+| `text-emphasis`                 | `#B8B8FF`                         | Text highlighted by color within a section, such as prices |
 | `text-muted`                    | `#BEB4CB`                         | Secondary labels and product metadata                      |
 | `accent`                        | `#F291C3`                         | Primary actions, links, and selected control indicators    |
 | `accent-hover`                  | `#FFACD5`                         | Primary action hover                                       |

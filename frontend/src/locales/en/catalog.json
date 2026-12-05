@@ -1,0 +1,33 @@
+{
+  "title": "Browse Catalog",
+  "subtitle": "Discover beauty, electronics, furniture and more, all in one place.",
+  "searchProducts": "Search products...",
+  "discount": "{{percentage}}% off",
+  "rating": "Rating: {{rating}} / 5",
+  "addToCart": "Add to cart",
+  "loadMore": "Load more",
+  "loadingMore": "Loading...",
+  "availability": {
+    "inStock": "In stock",
+    "lowStock": "Low stock",
+    "outOfStock": "Out of stock"
+  },
+  "filters": {
+    "title": "Filters",
+    "inStockOnly": "In stock only",
+    "categories": "Categories",
+    "allCategories": "All categories"
+  },
+  "states": {
+    "empty": {
+      "title": "No products found",
+      "description": "We couldn't find any products matching your current search or filters. Try adjusting them.",
+      "clearFilters": "Clear filters"
+    },
+    "error": {
+      "title": "Unable to load products",
+      "description": "Something went wrong while fetching the catalog. Please try again.",
+      "retry": "Try again"
+    }
+  }
+}
