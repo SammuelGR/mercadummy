@@ -4,7 +4,7 @@
 
 | Route           | Screen          | Access    | Responsibilities                                                                                                                                                                   |
 | --------------- | --------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`             | Home / Catalog  | `shared`  | Display products, search by name, filter by category and availability, and provide access to product details.                                                                      |
+| `/`             | Home / Catalog  | `shared`  | Display products, search by name, description, brand and SKU, filter by category and availability, and provide access to product details.                                          |
 | `/products/$id` | Product Details | `shared`  | Display product images, description, price, specifications and stock availability. Allow authenticated users to add products to the cart.                                          |
 | `/login`        | Login           | `public`  | Authenticate existing users and provide navigation to registration.                                                                                                                |
 | `/register`     | Register        | `public`  | Allow visitors to create an account and access the application.                                                                                                                    |
@@ -113,7 +113,7 @@ Display the product catalog and allow users to search, filter, and browse produc
 
 #### Components
 
-- **Search:** Search products by name.
+- **Search:** Search products by name, description, brand and SKU.
 - **Availability filter:** Show all products or only products in stock.
 - **Category filter:** Allow users to filter products by category.
 - **Product grid:** Display products in a responsive grid.

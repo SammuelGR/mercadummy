@@ -4,7 +4,7 @@
 
 The structure below was checked against the files and code of the [official repository](https://github.com/Ovi/DummyJSON), not against calls to the published API. That copy has 24 categories and 194 products.
 
-The migration is done by an **external script**, `backend/src/scripts/import-dummyjson.ts`. It reads DummyJSON and sends the data to the application through HTTP, without writing directly to the database, and imports nothing from the application code.
+The migration is done by an **external script**, `backend/tools/import-dummyjson.ts`. It reads DummyJSON and sends the data to the application through HTTP, without writing directly to the database, and imports nothing from the application code.
 
 ## Sources
 
@@ -143,7 +143,7 @@ ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='a-secure-password' npm run catalog
 
 The variables can also come from `backend/.env`. `admin:create` validates the input with the same rules as registration and fails, without changing anything, if the e-mail is already registered.
 
-The scripts compile to `dist-scripts/` with `tsc`, so they do not interfere with the `dist/` used by `start:dev`. The import exits with code `1` if the source is invalid, the login fails, the API stops responding or any record is rejected.
+`admin:create` compiles to `dist-scripts/` with `tsc`, so it does not interfere with the `dist/` used by `start:dev`. The import imports nothing from the backend: Node runs `tools/import-dummyjson.ts` directly, stripping its types, and `npm run typecheck` checks it with `tools/tsconfig.json`. The import exits with code `1` if the source is invalid, the login fails, the API stops responding or any record is rejected.
 
 ## Migration flow
 
