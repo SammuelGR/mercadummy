@@ -2,15 +2,15 @@
 
 ## Routes
 
-| Route           | Screen          | Access    | Responsibilities                                                                                                                                                                   |
-| --------------- | --------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`             | Home / Catalog  | `shared`  | Display products, search by name, description, brand and SKU, filter by category and availability, and provide access to product details.                                          |
-| `/products/$id` | Product Details | `shared`  | Display product images, description, price, specifications and stock availability. Allow authenticated users to add products to the cart.                                          |
-| `/login`        | Login           | `public`  | Authenticate existing users and provide navigation to registration.                                                                                                                |
-| `/register`     | Register        | `public`  | Allow visitors to create an account and access the application.                                                                                                                    |
-| `/cart`         | Shopping Cart   | `private` | Display cart items, update quantities, remove products, calculate totals and proceed to checkout.                                                                                  |
-| `/checkout`     | Checkout        | `private` | Review the order, confirm the purchase and display the processing result, including success or failure.                                                                            |
-| `/orders`       | Order History   | `private` | List previous orders with date, status and total. Display order items with product thumbnail, title, quantity and price, including links to their respective product detail pages. |
+| Route           | Screen          | Access    | Responsibilities                                                                                                                                                                                 |
+| --------------- | --------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`             | Home / Catalog  | `shared`  | Display products, search by name, description, brand and SKU, filter by category and availability, provide access to product details, and allow authenticated users to add products to the cart. |
+| `/products/$id` | Product Details | `shared`  | Display product images, description, price, specifications and stock availability. Allow authenticated users to add products to the cart.                                                        |
+| `/login`        | Login           | `public`  | Authenticate existing users and provide navigation to registration.                                                                                                                              |
+| `/register`     | Register        | `public`  | Allow visitors to create an account and access the application.                                                                                                                                  |
+| `/cart`         | Shopping Cart   | `private` | Display cart items, update quantities, remove products, calculate totals and proceed to checkout.                                                                                                |
+| `/checkout`     | Checkout        | `private` | Review the order, confirm the purchase and display the processing result, including success or failure.                                                                                          |
+| `/orders`       | Order History   | `private` | List previous orders with date, status and total. Display order items with product thumbnail, title, quantity and price, including links to their respective product detail pages.               |
 
 `$id` represents a dynamic product identifier.
 

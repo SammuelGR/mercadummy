@@ -126,3 +126,31 @@ The data volume was created by another MongoDB image, such as the former `mongo:
 **The catalog search returns nothing, but the catalog lists products.**
 
 The search index does not exist yet, or `mongot` is still building it. The worker creates it on startup and logs `MongoDB search index created`; the build runs in the background and takes a few seconds.
+
+### Frontend
+
+Requirements: Node.js 22 (22.22.3+) or 24 (24.15.0+), and the backend running. Run all commands below in `frontend/`.
+
+1. Configure the environment (`VITE_API_URL` points to the backend API, defaulting to `http://localhost:3000`):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Install dependencies and start the dev server (`http://localhost:5173`):
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+#### Validation
+
+Before reporting a change as ready:
+
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm run build
+```
