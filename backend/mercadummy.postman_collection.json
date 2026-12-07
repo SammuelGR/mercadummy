@@ -67,13 +67,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             },
             "description": "201 with the `sid` cookie. 409 EMAIL_ALREADY_IN_USE.",
             "body": {
@@ -99,13 +94,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "description": "200 with a new `sid` cookie. 401 INVALID_CREDENTIALS.",
             "body": {
@@ -131,13 +121,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             },
             "description": "Uses the account created by `npm run admin:create`. Set `adminPassword` first. Replaces the current session cookie.",
             "body": {
@@ -158,13 +143,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "me"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
             },
             "description": "200 with the user of the session. 401 UNAUTHENTICATED for a visitor."
           }
@@ -176,13 +156,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "logout"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
             },
             "description": "204. Ends the session and expires the cookie; the cart is kept."
           }
@@ -200,12 +175,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/categories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "categories"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["categories"]
             },
             "description": "Sorted by name. Stores the first category id in `categoryId`."
           },
@@ -231,12 +202,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/products?limit=12",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products"
-              ],
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
               "query": [
                 {
                   "key": "search",
@@ -290,13 +257,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/products/{{productId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products",
-                "{{productId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "{{productId}}"]
             },
             "description": "404 PRODUCT_NOT_FOUND for a missing, inactive or malformed id."
           }
@@ -314,12 +276,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/cart",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "cart"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["cart"]
             },
             "description": "Items with problems carry `issue`: PRODUCT_UNAVAILABLE or INSUFFICIENT_STOCK."
           }
@@ -336,13 +294,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/cart/items",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "cart",
-                "items"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["cart", "items"]
             },
             "description": "Adds to the quantity already in the cart; not idempotent. 404 PRODUCT_NOT_FOUND, 409 INSUFFICIENT_STOCK.",
             "body": {
@@ -368,14 +321,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/cart/items/{{productId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "cart",
-                "items",
-                "{{productId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["cart", "items", "{{productId}}"]
             },
             "description": "Replaces the quantity. 404 PRODUCT_NOT_FOUND, 404 CART_ITEM_NOT_FOUND, 409 INSUFFICIENT_STOCK.",
             "body": {
@@ -396,14 +343,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/cart/items/{{productId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "cart",
-                "items",
-                "{{productId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["cart", "items", "{{productId}}"]
             },
             "description": "Removing a missing item is not an error. A malformed id yields 400."
           }
@@ -426,12 +367,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/orders",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
             },
             "description": "Purchases the cart. A new `idempotencyKey` is generated for each request; set `reuseIdempotencyKey` to `true` to resend the last key and test a retry (200 with the same order). 201 on creation. 409 CART_EMPTY, INSUFFICIENT_STOCK, PRODUCT_UNAVAILABLE.",
             "body": {
@@ -466,12 +403,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/orders",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
             },
             "description": "Orders of the session user, most recent first. May lag behind a new order."
           }
@@ -494,13 +427,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/categories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "categories"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "categories"]
             },
             "description": "201. 409 CATEGORY_ALREADY_EXISTS with `existingId`.",
             "body": {
@@ -526,13 +454,8 @@
             ],
             "url": {
               "raw": "{{baseUrl}}/admin/products",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "products"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "products"]
             },
             "description": "201. 409 PRODUCT_ALREADY_EXISTS, 422 CATEGORY_NOT_FOUND, 409 SKU_ALREADY_IN_USE. Uses `categoryId` from List categories.",
             "body": {

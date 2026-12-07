@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { REDIS_CLIENT } from '../../../../infrastructure/redis/redis.module.js';
 import type { RedisClient } from '../../../../infrastructure/redis/redis.module.js';
-import { cartAddScript, cartSetScript } from './cart-lua.script.js';
+import { cartAddScript, cartCheckoutCleanupScript, cartSetScript } from './cart-lua.script.js';
 
 /** Expiration of the cart, renewed by every write operation: 7 days. */
 export const CART_TTL_SECONDS = 604_800;
@@ -63,5 +63,17 @@ export class CartRedisRepository {
   async remove(userId: string, productId: string): Promise<void> {
     const key = cartKey(userId);
     await this.redis.multi().hDel(key, productId).expire(key, CART_TTL_SECONDS).exec();
+  }
+
+  /** After checkout, removes the purchased items whose quantity did not change in the meantime. */
+  async removePurchased(userId: string, purchased: CartEntry[]): Promise<void> {
+    if (purchased.length === 0) {
+      return;
+    }
+
+    await this.redis.eval(cartCheckoutCleanupScript, {
+      keys: [cartKey(userId)],
+      arguments: purchased.flatMap(({ productId, quantity }) => [productId, String(quantity)]),
+    });
   }
 }
