@@ -1,5 +1,5 @@
 dist/
 dist-worker/
 dist-scripts/
-src/database/postgres/generated/
+src/infrastructure/postgres/generated/
 package-lock.json

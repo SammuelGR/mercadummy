@@ -1,6 +1,6 @@
 .env
 node_modules/
 dist/
-/src/database/postgres/generated/
+/src/infrastructure/postgres/generated/
 dist-worker/
 dist-scripts/

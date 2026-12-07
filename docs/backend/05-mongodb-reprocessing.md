@@ -126,7 +126,7 @@ for (const name of ['categories', 'products', 'orders']) {
 }
 ```
 
-Each swap replaces the old collection and takes the indexes from the temporary one. **The three swaps are not a single operation**, and in-flight queries may be interrupted.
+Each swap replaces the old collection and takes the indexes from the temporary one. The `products` search index (`product_search`) is not a schema index: when implementing the rebuild, confirm whether it follows the renamed collection and, if not, recreate it after the swap with `ViewIndexesService.ensureSearchIndexes`. **The three swaps are not a single operation**, and in-flight queries may be interrupted.
 
 ### 7. Reactivate events that exhausted their attempts
 
@@ -161,7 +161,7 @@ If the command keeps running after an error, it must `ROLLBACK` and release the 
 The worker itself reprocesses. It uses no temporary collections and no pause.
 
 1. Confirm the worker is running the correct code.
-2. **Create the indexes** first, especially if MongoDB was dropped.
+2. **Create the indexes** first, especially if MongoDB was dropped. The worker creates them, including the search index, when it starts.
 3. Insert the events.
 
 **All records:**

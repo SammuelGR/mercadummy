@@ -23,7 +23,7 @@ CQRS separates operations that modify application state from operations that ret
 | Database   | Responsibility                               |
 | ---------- | -------------------------------------------- |
 | PostgreSQL | Authoritative business data and transactions |
-| MongoDB    | Read projections                             |
+| MongoDB    | Read projections and catalog search          |
 | Redis      | Sessions and shopping carts                  |
 
 MongoDB projections are synchronized asynchronously through a Transactional Outbox.
@@ -36,46 +36,68 @@ backend/
 │   ├── schema.prisma
 │   └── migrations/
 ├── src/
-│   ├── main.ts
-│   ├── worker.ts
-│   ├── rebuild.ts
-│   ├── app.module.ts
-│   ├── common/
-│   ├── database/
+│   ├── apps/                 # one folder per process: composition roots
+│   │   ├── api/
+│   │   ├── worker/
+│   │   └── cli/
+│   ├── modules/              # business modules: HTTP, commands and queries
+│   │   ├── auth/
+│   │   ├── catalog/
+│   │   ├── cart/
+│   │   └── orders/
+│   ├── read-models/          # MongoDB views, their projection and the outbox contract
+│   ├── infrastructure/       # database clients and HTTP concerns, without business rules
+│   │   ├── http/
 │   │   ├── postgres/
 │   │   ├── mongodb/
 │   │   └── redis/
-│   ├── auth/
-│   ├── catalog/
-│   ├── cart/
-│   ├── orders/
-│   └── projections/
+│   └── config/               # environment loading and validated settings
+├── tools/                    # standalone scripts that import nothing from src/
 ├── .env.example
 └── package.json
 ```
 
-### Entrypoints
+### Dependency Rule
 
-| File         | Responsibility                         |
-| ------------ | -------------------------------------- |
-| `main.ts`    | Start the REST API                     |
-| `worker.ts`  | Start the Outbox Worker                |
-| `rebuild.ts` | Execute the projection rebuild process |
+```text
+apps ──▶ modules ──▶ read-models ──▶ infrastructure ──▶ config
+  └────────────────────▶ read-models
+```
 
-The API and the worker run as independent processes within the same backend codebase. The worker is a NestJS application context without an HTTP server (`OutboxWorkerModule`).
+- `apps/` composes the other layers; nothing imports from `apps/`.
+- `modules/` import from `read-models/` (view models and the outbox), `infrastructure/` and `config/`.
+- `read-models/` does not import from `modules/`.
+- `infrastructure/` does not import from `modules/` or `read-models/`.
+- `config/` imports nothing from the project.
+- `tools/` imports nothing from `src/`.
 
-| Script                     | Process                                                          |
-| -------------------------- | ---------------------------------------------------------------- |
-| `npm run start:dev`        | API in watch mode, compiled to `dist/`                           |
-| `npm run start:worker:dev` | Worker in watch mode, compiled to `dist-worker/`                 |
-| `npm start`                | API from a build (`npm run build`)                               |
-| `npm run start:worker`     | Worker from the same build                                       |
-| `npm run admin:create`     | Creates an `admin` account; see `02-dummyjson-extraction.md`     |
-| `npm run catalog:import`   | Imports the DummyJSON catalog through the API                    |
+ESLint enforces these rules with `no-restricted-imports` (`backend/eslint.config.js`).
+
+### Processes
+
+Each process has a folder in `apps/` with its entrypoint (`main.ts`) and its root module.
+
+| Process      | Entrypoint                   | Root module    | Responsibility                                  |
+| ------------ | ---------------------------- | -------------- | ----------------------------------------------- |
+| API          | `apps/api/main.ts`           | `ApiModule`    | REST API                                        |
+| Worker       | `apps/worker/main.ts`        | `WorkerModule` | Outbox polling (`OutboxPoller`)                 |
+| Admin script | `apps/cli/create-admin.ts`   | none           | Creates an `admin` account directly in PostgreSQL |
+| Rebuild      | `apps/cli/` (to implement)   |                | Projection rebuild; see `05-mongodb-reprocessing.md` |
+
+The API and the worker run as independent processes within the same backend codebase. The worker is a NestJS application context without an HTTP server.
+
+`tools/import-dummyjson.ts` is not part of the backend: it is an HTTP client of the API, run directly by Node, which strips its types. `tools/tsconfig.json` type-checks it.
+
+| Script                     | Process                                                      |
+| -------------------------- | ------------------------------------------------------------ |
+| `npm run start:dev`        | API in watch mode, compiled to `dist/`                       |
+| `npm run start:worker:dev` | Worker in watch mode, compiled to `dist-worker/`             |
+| `npm start`                | API from a build (`npm run build`)                           |
+| `npm run start:worker`     | Worker from the same build                                   |
+| `npm run admin:create`     | Creates an `admin` account; see `02-dummyjson-extraction.md` |
+| `npm run catalog:import`   | Imports the DummyJSON catalog through the API                |
 
 In development, the worker compiles to its own directory (`tsconfig.worker.json`), so the two watchers do not delete each other's output.
-
-The worker and the rebuild process reuse the projection logic defined in `projections/`.
 
 ### Business Modules
 
@@ -88,19 +110,24 @@ The worker and the rebuild process reuse the projection logic defined in `projec
 
 Each module encapsulates its own functionality and dependencies through NestJS modules and providers.
 
-### Shared HTTP Components
+### Infrastructure
 
-`common/` holds the HTTP concerns applied to every route through a global `CommonModule`:
+| Directory         | Responsibility                                                                    |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `postgres/`       | `PostgresModule` (pool and Prisma client), the generated Prisma client, error detection |
+| `mongodb/`        | `MongoModule` (connection and reconnection), error detection                      |
+| `redis/`          | `RedisModule` (client), error detection                                           |
+| `http/`           | `HttpModule`: HTTP concerns applied to every route of the API                      |
 
-| Component            | Responsibility                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `ApiException`       | Error carrying the `code` and `message` body defined in the API contract                  |
-| `ApiExceptionFilter` | Converts every error to the contract format; database connection failures become `503`    |
-| Validation pipe      | `class-validator` DTO validation; rejects unexpected fields with `400 VALIDATION_ERROR`   |
-| `OriginGuard`        | Rejects writes whose `Origin` differs from `FRONTEND_ORIGIN` with `403 INVALID_ORIGIN`    |
-| `HTTP_CONFIG`        | Validated `FRONTEND_ORIGIN` and `COOKIE_SECURE` settings, also used for CORS in `main.ts` |
+`HttpModule` is global and registers:
 
-Detection of connection failures for each database lives next to its client, under `database/`.
+| Component            | Responsibility                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `ApiException`       | Error carrying the `code` and `message` body defined in the API contract                |
+| `ApiExceptionFilter` | Converts every error to the contract format; database connection failures become `503`  |
+| Validation pipe      | `class-validator` DTO validation; rejects unexpected fields with `400 VALIDATION_ERROR` |
+| `OriginGuard`        | Rejects writes whose `Origin` differs from `FRONTEND_ORIGIN` with `403 INVALID_ORIGIN`  |
+| `HTTP_CONFIG`        | Settings of the API, also used for the port and CORS in `main.ts`                       |
 
 ### Module Organization
 
@@ -113,8 +140,8 @@ The following example illustrates the organization of an `orders` module. The fi
 ```text
 orders/
 ├── orders.module.ts
-├── order-totals.ts                  # Example of a pure function
-├── order-totals.spec.ts             # Example of a unit test
+├── order-totals.rules.ts            # Pure business rule
+├── order-totals.rules.spec.ts       # Unit test
 ├── controllers/
 │   └── orders.controller.ts
 ├── dto/
@@ -122,22 +149,53 @@ orders/
 ├── mappers/
 │   └── order-responses.mapper.ts    # View or record → response
 ├── commands/
-│   └── place-order.ts               # Command and handler
+│   └── place-order.command.ts       # Command and handler
 ├── queries/
-│   └── list-my-orders.ts            # Query and handler
+│   └── list-my-orders.query.ts      # Query and handler
 └── repositories/
     ├── orders-postgres.repository.ts
     └── orders-mongodb.repository.ts
 ```
 
 - Keep controllers under `controllers/`, one per group of routes.
-- Keep DTOs under `dto/` and conversions between representations under `mappers/`, as `*.mapper.ts`.
+- Keep DTOs under `dto/` and conversions between representations under `mappers/`.
 - Keep commands under `commands/`, with each command and its handler in the same file.
 - Keep queries under `queries/`, with each query and its handler in the same file.
 - Keep repositories under `repositories/`.
-- Keep the Mongoose schemas of the read views in `database/mongodb/schemas/`, shared by the projections and the modules that query them.
+- Query the MongoDB views through the models of `read-models/`; never write to them from a business module.
 - Keep module-specific tests close to the code they validate.
 - Introduce additional files and directories according to the module's actual requirements.
+
+### File Naming
+
+Files are named `<name>.<role>.ts`, with the name in kebab-case. The suffix states the file's role, not the shape of its code: a `.repository.ts` file may export a function.
+
+| Suffix                                  | Role                                                                    | Example                           |
+| --------------------------------------- | ----------------------------------------------------------------------- | --------------------------------- |
+| `.module.ts`                            | NestJS module                                                           | `catalog.module.ts`               |
+| `.controller.ts`                        | HTTP routes                                                             | `catalog-admin.controller.ts`     |
+| `.dto.ts`                               | API input and output, with validation                                   | `catalog.dto.ts`                  |
+| `.command.ts`                           | Command and its handler                                                 | `create-product.command.ts`       |
+| `.query.ts`                             | Query and its handler                                                   | `list-products.query.ts`          |
+| `.repository.ts`                        | Access to one database: `<entity>-<database>.repository.ts`             | `products-postgres.repository.ts` |
+| `.service.ts`                           | Provider with logic or coordination                                     | `projector.service.ts`            |
+| `.projector.ts`                         | Projection of one aggregate type into its view                          | `product.projector.ts`            |
+| `.mapper.ts`                            | Pure conversion between representations                                 | `product-view.mapper.ts`          |
+| `.schema.ts`                            | MongoDB collection: document type, schema, indexes, model token         | `product-view.schema.ts`          |
+| `.config.ts`                            | Validated environment settings, only in `config/`                       | `worker.config.ts`                |
+| `.guard.ts`, `.filter.ts`, `.pipe.ts`   | NestJS guards, exception filters and pipes                              | `session.guard.ts`                |
+| `.decorator.ts`                         | NestJS decorator                                                        | `current-session.decorator.ts`    |
+| `.exception.ts`                         | Exception classes                                                       | `api.exception.ts`                |
+| `.errors.ts`                            | Detection of driver errors                                              | `mongo.errors.ts`                 |
+| `.rules.ts`                             | Pure business rules shared by several files                             | `order-totals.rules.ts`           |
+| `.util.ts`                              | Pure technical helpers                                                  | `product-cursor.util.ts`          |
+| `.script.ts`                            | Lua scripts run by a Redis repository, next to it                       | `cart-lua.script.ts`              |
+| `.types.ts`                             | Types only, without runtime code                                        | `outbox-event.types.ts`           |
+| `.spec.ts`                              | Test, next to the file it tests                                         | `order-totals.rules.spec.ts`      |
+| `main.ts`                               | Process entrypoint, only in `apps/<process>/`                           | `apps/worker/main.ts`             |
+
+- Class names follow the suffix: `ProductProjector`, `ProductViewsMongoRepository`, `CreateProductCommand` and `CreateProductHandler`.
+- A pure function gets its own `.rules.ts` or `.util.ts` file only when more than one file uses it. Otherwise, it stays in the file that uses it.
 
 ## Component Responsibilities
 
@@ -165,11 +223,11 @@ The following components represent the architectural building blocks of the back
 - Prefer pure functions for self-contained calculations and transformations that depend exclusively on their inputs.
 - Repositories are concrete implementations specific to their persistence responsibilities.
 - PostgreSQL models are defined in `prisma/schema.prisma`.
-- MongoDB schemas are defined with Mongoose in `database/mongodb/schemas/`, one file per view, including its indexes.
-- The view models are registered once per connection by `ViewModelsModule` (`database/mongodb/view-models.module.ts`); repositories inject them instead of calling `connection.model()`, which throws when a name is registered twice.
+- MongoDB schemas are defined with Mongoose in `read-models/<view>/<view>-view.schema.ts`, one file per view, including its indexes and model token.
+- The view models are registered once per connection by `ReadModelsModule`; repositories inject them by token instead of calling `connection.model()`, which throws when a name is registered twice.
 - Redis data structures are represented through TypeScript types and repository implementations.
 - Authentication and authorization guards belong to the `auth` module and are reused by controllers that require access control.
-- Background processing is centralized in `projections/`, which owns the Outbox Worker and projection rebuilding logic.
+- Background processing logic lives in `read-models/`; the processes that run it live in `apps/`.
 
 ## Request Flow
 
@@ -199,7 +257,7 @@ Handlers coordinate application operations and access repositories and services 
 
 ## Database Access
 
-Database connections and client initialization are centralized under `src/database/`.
+Database connections and client initialization are centralized under `src/infrastructure/`. Connection URLs are read and validated by `config/database.config.ts`.
 
 ### PostgreSQL
 
@@ -207,7 +265,7 @@ Use Prisma for relational data access.
 
 The Prisma schema and migrations define the database structure, including the additional SQL required by the PostgreSQL model.
 
-Schema and migration files are maintained under `backend/prisma/`.
+Schema and migration files are maintained under `backend/prisma/`. The client is generated into `src/infrastructure/postgres/generated/`, which is not versioned.
 
 ### MongoDB
 
@@ -217,11 +275,15 @@ Repositories encapsulate queries and persistence operations against the read pro
 
 Projection writes are owned by the projection processing and rebuilding flows.
 
+The catalog search uses a MongoDB Search index, which requires `mongot`: MongoDB Atlas or, locally, the `mongodb/mongodb-atlas-local` image. See `04-mongodb-model.md`.
+
 ### Redis
 
 Use node-redis for session and shopping cart operations.
 
 Repositories encapsulate Redis keys, commands, expiration policies, and atomic operations.
+
+Operations that must check and write in a single step run as Lua scripts (`EVAL`). The scripts live in a `.script.ts` file next to the repository that runs them, for example `modules/cart/repositories/redis/cart-lua.script.ts`; `03-redis.md` specifies each one.
 
 ### Repository Boundaries
 
@@ -250,7 +312,7 @@ Redis cart cleanup occurs after the PostgreSQL transaction commits.
 
 ## Transactional Outbox
 
-Business data and corresponding outbox events are persisted within the same PostgreSQL transaction. Command handlers write events with `appendOutboxEvent` (`database/postgres/outbox.ts`), passing the transaction client that writes the record.
+Business data and corresponding outbox events are persisted within the same PostgreSQL transaction. Command handlers write events with `appendOutboxEvent` (`read-models/outbox/outbox-events-postgres.repository.ts`), passing the transaction client that writes the record. The event types are in `read-models/outbox/outbox-event.types.ts`.
 
 The Outbox Worker runs independently from the API and processes pending events asynchronously.
 
@@ -273,30 +335,51 @@ Projection operations must support safe reprocessing.
 
 The initial architecture uses a single worker process.
 
-## Projections
+## Read Models
 
-The `src/projections/` directory contains the shared logic responsible for synchronizing PostgreSQL data with MongoDB read models.
+`src/read-models/` owns everything about the MongoDB views: their schemas, how they are built from PostgreSQL, and the outbox that triggers it. Each view has its own folder.
 
-| Directory        | Responsibility                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `projector/`     | Loads the current PostgreSQL state, maps it to view documents and writes them to MongoDB |
-| `outbox-worker/` | Consumes `outbox_events` in batches and calls the projector for each event               |
+```text
+read-models/
+├── read-models.module.ts               # view models, for queries and projection
+├── projection.module.ts                # projection providers, for the worker and the rebuild
+├── projector.service.ts                # routes each aggregate type to its projector
+├── view-projector.types.ts             # ViewProjector contract
+├── view-indexes.service.ts             # schema indexes and search index of every view
+├── save-view.util.ts                   # replace unless MongoDB holds a newer version
+├── outbox/
+│   ├── outbox-event.types.ts
+│   └── outbox-events-postgres.repository.ts
+├── products/
+│   ├── product-view.schema.ts          # ProductView, schema, indexes, search index, model token
+│   ├── product-rows-postgres.repository.ts  # load-products query and ProductRow
+│   ├── product-view.mapper.ts          # ProductRow → ProductView
+│   ├── product-views-mongodb.repository.ts  # save, delete, indexes
+│   └── product.projector.ts            # load + apply for PRODUCT
+├── categories/                         # same shape
+└── orders/                             # same shape
+```
 
-The projector does not depend on the worker, so the rebuild can reuse it.
+| Module             | Imported by                    | Provides                                                                |
+| ------------------ | ------------------------------ | ----------------------------------------------------------------------- |
+| `ReadModelsModule` | business modules, projection   | Mongoose models of the views                                            |
+| `ProjectionModule` | `apps/worker`, the rebuild     | `ProjectorService`, `ViewIndexesService`, `OutboxEventsPostgresRepository` |
 
-Its responsibilities include:
+The API does not import `ProjectionModule`.
 
-- Reading authoritative data from PostgreSQL.
-- Transforming relational data into document structures.
-- Persisting MongoDB projections.
-- Processing outbox events.
-- Rebuilding projections.
+Each projector implements `ViewProjector`: `load` reads PostgreSQL only, and `apply` replaces or deletes the view document. They are separate so the worker can tell PostgreSQL failures, which abort the batch, from view failures, which count as a failed attempt of the event. Projectors reread the current state, never the event content, so projecting the same aggregate again is safe.
 
 The worker and the rebuild process must reuse the same transformation logic and projection definitions.
 
 ## Configuration
 
-Database connections and environment-specific settings are provided through environment variables.
+`src/config/` reads and validates the environment variables of the API, the worker and the database connections. Each entrypoint calls `loadEnv()` (`config/env.util.ts`) once, which loads `.env` when it exists. The settings are read and validated by:
+
+| File                 | Settings                                  |
+| -------------------- | ----------------------------------------- |
+| `http.config.ts`     | `HTTP_CONFIG` provider of the API         |
+| `worker.config.ts`   | `WORKER_CONFIG` provider of the worker    |
+| `database.config.ts` | Connection URLs, read by `infrastructure/` |
 
 Document required variables in `backend/.env.example`.
 
@@ -316,6 +399,8 @@ The worker uses only `POSTGRES_URL` and `MONGODB_URL`, plus:
 | `WORKER_POLL_INTERVAL_MS` | Wait when no events remain or a rebuild holds the lock; defaults to `1000` |
 | `WORKER_RETRY_DELAY_MS`   | Wait after a failed cycle; defaults to `5000`                              |
 | `WORKER_BATCH_SIZE`       | Events per batch transaction, 1 to 500; defaults to `50`                   |
+
+The scripts read `ADMIN_*`, `CATALOG_API_URL` and `DUMMYJSON_URL`; see `02-dummyjson-extraction.md`.
 
 Database connections support local installations, containers, and remote database services.
 
