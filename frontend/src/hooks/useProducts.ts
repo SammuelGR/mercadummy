@@ -8,11 +8,12 @@ export type ProductFilters = {
   inStock?: boolean;
 };
 
-const PRODUCTS_STALE_TIME_MS = 60_000;
+export const PRODUCTS_STALE_TIME_MS = 60_000;
 
 export const productKeys = {
   all: ['products'] as const,
   list: (filters: ProductFilters) => [...productKeys.all, filters] as const,
+  detail: (id: string) => [...productKeys.all, 'detail', id] as const,
 };
 
 export function useProducts(filters: ProductFilters = {}) {

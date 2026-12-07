@@ -1,0 +1,42 @@
+{
+  "navigation": "Breadcrumb",
+  "backToCatalog": "Back to catalog",
+  "gallery": {
+    "region": "Product images",
+    "previousImage": "Previous image",
+    "nextImage": "Next image",
+    "selectImage": "View image {{index}} of {{total}}"
+  },
+  "discount": "{{percentage}}% off",
+  "rating": "Rating: {{rating}} / 5",
+  "availability": {
+    "inStock": "In stock",
+    "lowStock": "Low stock",
+    "outOfStock": "Out of stock"
+  },
+  "availableCount": "{{count}} available",
+  "quantity": {
+    "label": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
+  },
+  "addToCart": "Add to cart",
+  "description": {
+    "title": "Description"
+  },
+  "specifications": {
+    "title": "Specifications"
+  },
+  "states": {
+    "notFound": {
+      "title": "Product not found",
+      "description": "This product may have been removed or is no longer available.",
+      "backToCatalog": "Back to catalog"
+    },
+    "error": {
+      "title": "Unable to load product",
+      "description": "Something went wrong while fetching the product details. Please try again.",
+      "retry": "Try again"
+    }
+  }
+}
