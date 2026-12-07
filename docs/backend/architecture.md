@@ -189,6 +189,7 @@ Files are named `<name>.<role>.ts`, with the name in kebab-case. The suffix stat
 | `.errors.ts`                            | Detection of driver errors                                              | `mongo.errors.ts`                 |
 | `.rules.ts`                             | Pure business rules shared by several files                             | `order-totals.rules.ts`           |
 | `.util.ts`                              | Pure technical helpers                                                  | `product-cursor.util.ts`          |
+| `.script.ts`                            | Lua scripts run by a Redis repository, next to it                       | `cart-lua.script.ts`              |
 | `.types.ts`                             | Types only, without runtime code                                        | `outbox-event.types.ts`           |
 | `.spec.ts`                              | Test, next to the file it tests                                         | `order-totals.rules.spec.ts`      |
 | `main.ts`                               | Process entrypoint, only in `apps/<process>/`                           | `apps/worker/main.ts`             |
@@ -281,6 +282,8 @@ The catalog search uses a MongoDB Search index, which requires `mongot`: MongoDB
 Use node-redis for session and shopping cart operations.
 
 Repositories encapsulate Redis keys, commands, expiration policies, and atomic operations.
+
+Operations that must check and write in a single step run as Lua scripts (`EVAL`). The scripts live in a `.script.ts` file next to the repository that runs them, for example `modules/cart/repositories/redis/cart-lua.script.ts`; `03-redis.md` specifies each one.
 
 ### Repository Boundaries
 

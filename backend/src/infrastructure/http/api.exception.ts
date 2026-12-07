@@ -9,7 +9,9 @@ export type ApiErrorCode =
   | 'INVALID_ORIGIN'
   | 'NOT_FOUND'
   | 'PRODUCT_NOT_FOUND'
+  | 'CART_ITEM_NOT_FOUND'
   | 'EMAIL_ALREADY_IN_USE'
+  | 'INSUFFICIENT_STOCK'
   | 'CATEGORY_ALREADY_EXISTS'
   | 'PRODUCT_ALREADY_EXISTS'
   | 'SKU_ALREADY_IN_USE'
@@ -22,10 +24,19 @@ export interface ApiFieldError {
   message: string;
 }
 
+/** A product whose requested quantity cannot be served. */
+export interface ApiStockError {
+  productId: string;
+  requested: number;
+  available: number;
+}
+
 export interface ApiErrorBody {
   code: ApiErrorCode;
   message: string;
   fields?: ApiFieldError[];
+  /** Products involved in `INSUFFICIENT_STOCK` and `PRODUCT_UNAVAILABLE`. */
+  items?: ApiStockError[];
   /** Id of the record that already exists, in `CATEGORY_ALREADY_EXISTS` and `PRODUCT_ALREADY_EXISTS`. */
   existingId?: string;
 }
