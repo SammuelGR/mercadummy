@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_public')({
     let user = null;
 
     try {
-      user = await context.queryClient.ensureQueryData(sessionQueryOptions);
+      user = await context.queryClient.query(sessionQueryOptions);
     } catch {
       return;
     }

@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { ShoppingCart as ShoppingCartIcon, Star as StarIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { useAddToCart } from '@/hooks/useAddToCart';
 import { useSession } from '@/hooks/useSession';
 import type { AvailabilityStatus, Product } from '@/types/product';
 import { cn } from '@/utils/cn';
@@ -21,15 +22,23 @@ export default function CatalogListItem({ product }: CatalogListItemProps) {
   const { t } = useTranslation('catalog');
   const navigate = useNavigate();
   const { isAuthenticated, isLoading } = useSession();
+  const { addToCart, isPending: isAdding } = useAddToCart();
   const stockStatus = availability[product.availabilityStatus];
 
-  function handleAddToCart() {
-    if (isLoading) {
+  async function handleAddToCart() {
+    if (isLoading || isAdding) {
       return;
     }
 
     if (!isAuthenticated) {
       void navigate({ to: '/login' });
+      return;
+    }
+
+    try {
+      await addToCart({ productId: product.id, quantity: 1 });
+    } catch {
+      // Keep current state when adding fails.
     }
   }
 
@@ -94,8 +103,8 @@ export default function CatalogListItem({ product }: CatalogListItemProps) {
               bg-linear-to-br from-accent/40 to-selected text-white enabled:hover:border-accent
               enabled:hover:from-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
               disabled:border-border disabled:bg-surface-raised disabled:bg-none disabled:text-text-muted"
-            disabled={product.availabilityStatus === 'Out of Stock'}
-            onClick={handleAddToCart}
+            disabled={product.availabilityStatus === 'Out of Stock' || isAdding}
+            onClick={() => void handleAddToCart()}
             type="button"
           >
             <ShoppingCartIcon aria-hidden="true" className="size-4" />
