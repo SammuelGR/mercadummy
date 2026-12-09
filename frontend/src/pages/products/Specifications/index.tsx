@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+import { cardClasses } from '@/styles/card';
 import type { ProductSpecification } from '@/types/product';
+import { cn } from '@/utils/cn';
 
 type SpecificationsProps = {
   specifications?: readonly ProductSpecification[];
@@ -14,10 +16,7 @@ export default function Specifications({ specifications }: SpecificationsProps) 
   }
 
   return (
-    <section
-      className="rounded-xl border border-border/40 bg-surface bg-linear-to-b from-surface-raised/40 to-surface p-5
-        shadow-lg shadow-black/25 sm:p-6"
-    >
+    <section className={cn(cardClasses, 'p-5 sm:p-6')}>
       <h2 className="text-lg font-semibold text-text">{t('specifications.title')}</h2>
 
       <dl className="mt-4 divide-y divide-border/40">

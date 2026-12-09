@@ -1,17 +1,8 @@
 {
   "title": "Shopping Cart",
-  "unitPrice": "{{price}} each",
   "subtotal": "Subtotal: {{price}}",
   "remove": "Remove item",
-  "unavailableTitle": "Unavailable product",
-  "issues": {
-    "unavailable": "This product is no longer available",
-    "insufficientStock": "Only {{available}} left in stock"
-  },
   "summary": {
-    "title": "Order Summary",
-    "items": "Items",
-    "total": "Total",
     "checkout": "Proceed to Checkout",
     "blockedByIssues": "Resolve unavailable or out-of-stock items before proceeding to checkout."
   },

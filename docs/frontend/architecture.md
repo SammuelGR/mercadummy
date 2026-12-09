@@ -32,7 +32,7 @@ The [screen specifications](screens.md) define routes, navigation, and user inte
 | `services/` | API requests and response handling |
 | `types/` | Shared TypeScript types |
 | `utils/` | Shared utilities |
-| `styles/` | Global styles |
+| `styles/` | Global styles and shared Tailwind class constants |
 | `locales/` | Translation resources |
 | `test/` | Shared test setup and render helpers |
 

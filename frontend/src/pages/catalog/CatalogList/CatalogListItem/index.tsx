@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAddToCart } from '@/hooks/useAddToCart';
 import { useSession } from '@/hooks/useSession';
+import { cardClasses } from '@/styles/card';
 import type { AvailabilityStatus, Product } from '@/types/product';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/formatters/currency';
@@ -44,9 +45,11 @@ export default function CatalogListItem({ product }: CatalogListItemProps) {
 
   return (
     <li
-      className="relative isolate flex min-h-40 min-w-0 gap-3 rounded-xl border border-border/40 bg-surface
-        bg-linear-to-b from-surface-raised/40 to-surface shadow-lg shadow-black/25 transition-colors duration-150
-        hover:border-border motion-safe:transition motion-safe:hover:scale-101"
+      className={cn(
+        cardClasses,
+        `relative isolate flex min-h-40 min-w-0 gap-3 transition-colors duration-150 hover:border-border
+        motion-safe:transition motion-safe:hover:scale-101`,
+      )}
     >
       <div
         className="relative shrink-0 basis-1/3 overflow-hidden rounded-l-xl bg-radial from-surface-raised

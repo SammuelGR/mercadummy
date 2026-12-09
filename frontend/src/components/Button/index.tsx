@@ -3,19 +3,13 @@ import type { ComponentProps } from 'react';
 
 import { cn } from '@/utils/cn';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger';
+import { buttonBaseClasses, buttonVariantClasses } from './styles';
+import type { ButtonVariant } from './styles';
 
 type ButtonProps = ComponentProps<'button'> & {
   isLoading?: boolean;
   loadingText?: string;
   variant?: ButtonVariant;
-};
-
-const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent enabled:hover:bg-accent/90',
-  secondary:
-    'border border-control-border/70 bg-surface-raised/80 text-text enabled:hover:border-control-border enabled:hover:bg-surface-raised',
-  danger: 'bg-error text-on-accent enabled:hover:bg-error/90',
 };
 
 export default function Button({
@@ -32,13 +26,7 @@ export default function Button({
     <button
       {...props}
       aria-busy={isLoading || undefined}
-      className={cn(
-        `inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors
-        duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
-        disabled:opacity-60`,
-        variantStyles[variant],
-        className,
-      )}
+      className={cn(buttonBaseClasses, buttonVariantClasses[variant], className)}
       disabled={disabled || isLoading}
       type={type}
     >

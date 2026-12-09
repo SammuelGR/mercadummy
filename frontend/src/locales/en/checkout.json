@@ -1,0 +1,30 @@
+{
+  "title": "Checkout",
+  "quantity": "Qty {{quantity}}",
+  "summary": {
+    "confirm": "Confirm order",
+    "confirming": "Confirming…",
+    "backToCart": "Back to cart",
+    "blockedByIssues": "Resolve unavailable or out-of-stock items in your cart before confirming your order."
+  },
+  "errors": {
+    "notCompleted": "Your order could not be completed. Review the items above and try again.",
+    "generic": "We couldn't confirm your order. Please try again."
+  },
+  "states": {
+    "empty": {
+      "title": "Your cart is empty",
+      "description": "Add products to your cart before checking out.",
+      "backToCatalog": "Back to catalog"
+    },
+    "error": {
+      "title": "Unable to load order",
+      "description": "Something went wrong while fetching your order. Please try again.",
+      "retry": "Try again"
+    },
+    "success": {
+      "title": "Order confirmed",
+      "description": "Your order #{{orderNumber}} has been placed successfully."
+    }
+  }
+}

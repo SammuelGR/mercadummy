@@ -19,5 +19,18 @@
     "label": "Quantity",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity"
+  },
+  "cartItem": {
+    "unitPrice": "{{price}} each",
+    "unavailableTitle": "Unavailable product",
+    "issues": {
+      "unavailable": "This product is no longer available",
+      "insufficientStock": "Only {{available}} left in stock"
+    }
+  },
+  "orderSummary": {
+    "title": "Order Summary",
+    "items": "Items",
+    "total": "Total"
   }
 }
