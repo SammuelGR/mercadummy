@@ -1,4 +1,4 @@
-import type { Product } from '@/types/product';
+import type { Product, ProductDetail } from '@/types/product';
 
 import { apiFetch, type ListResponse } from './api';
 
@@ -25,4 +25,8 @@ export function getProducts(params: ProductsParams = {}, signal?: AbortSignal): 
     },
     signal,
   });
+}
+
+export function getProduct(id: string, signal?: AbortSignal): Promise<ProductDetail> {
+  return apiFetch<ProductDetail>(`/products/${encodeURIComponent(id)}`, { signal });
 }
