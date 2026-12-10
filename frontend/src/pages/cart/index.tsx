@@ -7,7 +7,7 @@ import { useCart } from '@/hooks/useCart';
 import { useRemoveFromCart } from '@/hooks/useRemoveFromCart';
 import { useUpdateCartItemQuantity } from '@/hooks/useUpdateCartItemQuantity';
 
-import OrderSummary from './OrderSummary';
+import CartOrderSummary from './CartOrderSummary';
 import ProductsList from './ProductsList';
 
 export default function CartPage() {
@@ -68,7 +68,7 @@ export default function CartPage() {
               onRemove={(productId) => void handleRemove(productId)}
             />
 
-            <OrderSummary
+            <CartOrderSummary
               className="lg:col-span-3"
               hasIssues={hasIssues}
               isLoading={isLoading}

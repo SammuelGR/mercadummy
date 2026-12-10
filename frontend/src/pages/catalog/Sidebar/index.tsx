@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Skeleton } from '@/components';
+import { cardClasses } from '@/styles/card';
 import type { Category } from '@/types/category';
 import { cn } from '@/utils/cn';
 
@@ -33,10 +34,7 @@ export default function Sidebar({
   const panelId = useId();
 
   return (
-    <aside
-      className="min-w-0 rounded-xl border border-border/40 bg-surface bg-linear-to-b from-surface-raised/50 to-surface
-        shadow-lg shadow-black/25 lg:w-60 lg:shrink-0"
-    >
+    <aside className={cn(cardClasses, 'min-w-0 from-surface-raised/50 lg:w-60 lg:shrink-0')}>
       <button
         aria-controls={panelId}
         aria-expanded={isOpen}

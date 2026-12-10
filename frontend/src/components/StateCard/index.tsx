@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
+import { cardClasses } from '@/styles/card';
 import { cn } from '@/utils/cn';
 
-type StateCardVariant = 'default' | 'error';
+type StateCardVariant = 'default' | 'error' | 'success';
 
 type StateCardAction = {
   label: string;
@@ -21,6 +22,7 @@ type StateCardProps = {
 const iconContainerStyles: Record<StateCardVariant, string> = {
   default: 'border-border/50 bg-surface-raised/80 text-accent',
   error: 'border-error/30 bg-error/10 text-error',
+  success: 'border-success/30 bg-success/10 text-success',
 };
 
 export default function StateCard({
@@ -34,8 +36,8 @@ export default function StateCard({
   return (
     <div
       className={cn(
-        `flex min-h-80 flex-col items-center justify-center rounded-xl border border-border/40 bg-surface
-        bg-linear-to-b from-surface-raised/40 to-surface px-6 py-12 text-center shadow-lg shadow-black/25`,
+        cardClasses,
+        'flex min-h-80 flex-col items-center justify-center px-6 py-12 text-center',
         className,
       )}
     >

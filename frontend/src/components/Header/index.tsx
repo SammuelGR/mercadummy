@@ -93,17 +93,17 @@ export default function Header() {
           )}
 
           {showAuthenticatedActions && (
-            <button
+            <Link
               aria-label={t('header.orders')}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-text-muted
                 transition-colors duration-150 hover:bg-surface-raised hover:text-text focus-visible:outline-2
                 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3"
-              type="button"
+              to="/orders"
             >
               <ClipboardListIcon aria-hidden="true" className="size-4" />
 
               <span className="hidden sm:inline">{t('header.orders')}</span>
-            </button>
+            </Link>
           )}
 
           {showCart && <CartButton isAuthenticated={showAuthenticatedActions} isLoading={isLoading} />}
