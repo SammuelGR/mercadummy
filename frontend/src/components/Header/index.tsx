@@ -3,7 +3,6 @@ import {
   ClipboardList as ClipboardListIcon,
   LogIn as LogInIcon,
   LogOut as LogOutIcon,
-  ShoppingCart as ShoppingCartIcon,
   UserPlus as UserPlusIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +11,8 @@ import logoUrl from '@/assets/logo.webp';
 import Skeleton from '@/components/Skeleton';
 import { useLogout } from '@/hooks/useLogout';
 import { useSession } from '@/hooks/useSession';
+
+import CartButton from './CartButton';
 
 export default function Header() {
   const { t } = useTranslation();
@@ -105,20 +106,7 @@ export default function Header() {
             </button>
           )}
 
-          {showCart && (
-            <button
-              aria-label={t('header.cart')}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-accent/40 bg-linear-to-r
-                from-accent/25 to-selected px-3 text-sm font-semibold text-text transition-colors duration-150
-                hover:border-accent hover:from-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2
-                focus-visible:outline-focus sm:px-3.5"
-              type="button"
-            >
-              <ShoppingCartIcon aria-hidden="true" className="size-4 text-accent" />
-
-              <span className="hidden sm:inline">{t('header.cart')}</span>
-            </button>
-          )}
+          {showCart && <CartButton isAuthenticated={showAuthenticatedActions} isLoading={isLoading} />}
 
           {showAuthenticatedActions && (
             <button

@@ -15,12 +15,15 @@
     "outOfStock": "Out of stock"
   },
   "availableCount": "{{count}} available",
-  "quantity": {
-    "label": "Quantity",
-    "decrease": "Decrease quantity",
-    "increase": "Increase quantity"
-  },
   "addToCart": "Add to cart",
+  "cartFeedback": {
+    "added": "Added to cart",
+    "errors": {
+      "insufficientStock": "Unable to add this quantity. Only {{available}} available in stock (including items already in your cart).",
+      "unavailable": "This product is no longer available.",
+      "generic": "Unable to add product to cart. Please try again."
+    }
+  },
   "description": {
     "title": "Description"
   },

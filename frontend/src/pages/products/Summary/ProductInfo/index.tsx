@@ -1,8 +1,17 @@
-import { Minus as MinusIcon, Plus as PlusIcon, ShoppingCart as ShoppingCartIcon, Star as StarIcon } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import {
+  Check as CheckIcon,
+  CircleAlert as CircleAlertIcon,
+  ShoppingCart as ShoppingCartIcon,
+  Star as StarIcon,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Skeleton } from '@/components';
+import { Button, QuantitySelector, Skeleton } from '@/components';
+import { useAddToCart } from '@/hooks/useAddToCart';
+import { useSession } from '@/hooks/useSession';
+import { ApiError } from '@/services/api';
 import type { AvailabilityStatus, ProductDetail } from '@/types/product';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/formatters/currency';
@@ -18,18 +27,14 @@ const availability = {
   'Out of Stock': { label: 'availability.outOfStock', style: 'bg-error/10 text-error' },
 } as const satisfies Record<AvailabilityStatus, { label: string; style: string }>;
 
-function clampQuantity(value: number, maxStock: number): number {
-  if (!Number.isFinite(value) || maxStock < 1) {
-    return 1;
-  }
-
-  return Math.min(maxStock, Math.max(1, Math.trunc(value)));
-}
-
 export default function ProductInfo({ isLoading, product }: ProductInfoProps) {
   const { t } = useTranslation('product');
+  const navigate = useNavigate();
   const titleId = useId();
-  const [quantityInput, setQuantityInput] = useState('1');
+  const { isAuthenticated, isLoading: isSessionLoading } = useSession();
+  const { addToCart, isPending: isAdding } = useAddToCart();
+  const [quantity, setQuantity] = useState(1);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   if (isLoading) {
     return (
@@ -65,21 +70,41 @@ export default function ProductInfo({ isLoading, product }: ProductInfoProps) {
 
   const isOutOfStock = product.availabilityStatus === 'Out of Stock' || product.stock <= 0;
   const stockStatus = availability[product.availabilityStatus];
-  const maxStock = Math.max(1, product.stock);
-  const parsedQuantity = Number(quantityInput);
-  const currentQuantity =
-    quantityInput.trim() !== '' && Number.isFinite(parsedQuantity) ? clampQuantity(parsedQuantity, maxStock) : 1;
 
-  function handleDecreaseQuantity() {
-    setQuantityInput(String(clampQuantity(currentQuantity - 1, maxStock)));
+  function handleQuantityChange(nextQuantity: number) {
+    setQuantity(nextQuantity);
+    setFeedback(null);
   }
 
-  function handleIncreaseQuantity() {
-    setQuantityInput(String(clampQuantity(currentQuantity + 1, maxStock)));
-  }
+  async function handleAddToCart() {
+    if (isSessionLoading || isAdding || !product) {
+      return;
+    }
 
-  function handleQuantityBlur() {
-    setQuantityInput(String(currentQuantity));
+    if (!isAuthenticated) {
+      void navigate({ to: '/login' });
+      return;
+    }
+
+    setFeedback(null);
+
+    try {
+      await addToCart({ productId: product.id, quantity });
+      setFeedback({ type: 'success', message: t('cartFeedback.added') });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'INSUFFICIENT_STOCK') {
+        const available = error.items?.[0]?.available ?? product.stock;
+        setFeedback({ type: 'error', message: t('cartFeedback.errors.insufficientStock', { available }) });
+        return;
+      }
+
+      if (error instanceof ApiError && error.code === 'PRODUCT_NOT_FOUND') {
+        setFeedback({ type: 'error', message: t('cartFeedback.errors.unavailable') });
+        return;
+      }
+
+      setFeedback({ type: 'error', message: t('cartFeedback.errors.generic') });
+    }
   }
 
   return (
@@ -125,54 +150,39 @@ export default function ProductInfo({ isLoading, product }: ProductInfoProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pt-1">
-        <div className="inline-flex h-10 items-center rounded-lg border border-control-border/70 bg-surface-raised">
-          <button
-            aria-label={t('quantity.decrease')}
-            className="grid h-full w-10 place-items-center rounded-l-lg text-text transition-colors duration-150
-              enabled:hover:bg-surface enabled:hover:text-accent focus-visible:z-10 focus-visible:outline-2
-              focus-visible:outline-offset-2 focus-visible:outline-focus disabled:text-text-muted/50"
-            disabled={isOutOfStock || currentQuantity <= 1}
-            onClick={handleDecreaseQuantity}
-            type="button"
-          >
-            <MinusIcon aria-hidden="true" className="size-4" />
-          </button>
+        <QuantitySelector
+          disabled={isOutOfStock || isAdding}
+          max={product.stock}
+          onChange={handleQuantityChange}
+          value={quantity}
+        />
 
-          <input
-            aria-label={t('quantity.label')}
-            className="h-full w-14 [appearance:textfield] border-x border-border/50 bg-transparent text-center text-sm
-              font-medium text-text tabular-nums focus-visible:z-10 focus-visible:outline-2
-              focus-visible:outline-offset-2 focus-visible:outline-focus disabled:text-text-muted/50
-              [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            disabled={isOutOfStock}
-            inputMode="numeric"
-            max={maxStock}
-            min={1}
-            onBlur={handleQuantityBlur}
-            onChange={(event) => setQuantityInput(event.target.value)}
-            type="number"
-            value={quantityInput}
-          />
-
-          <button
-            aria-label={t('quantity.increase')}
-            className="grid h-full w-10 place-items-center rounded-r-lg text-text transition-colors duration-150
-              enabled:hover:bg-surface enabled:hover:text-accent focus-visible:z-10 focus-visible:outline-2
-              focus-visible:outline-offset-2 focus-visible:outline-focus disabled:text-text-muted/50"
-            disabled={isOutOfStock || currentQuantity >= maxStock}
-            onClick={handleIncreaseQuantity}
-            type="button"
-          >
-            <PlusIcon aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-
-        <Button disabled={isOutOfStock} variant="primary">
-          <ShoppingCartIcon aria-hidden="true" className="size-4 shrink-0" />
+        <Button disabled={isOutOfStock} isLoading={isAdding} onClick={() => void handleAddToCart()} variant="primary">
+          {!isAdding && <ShoppingCartIcon aria-hidden="true" className="size-4 shrink-0" />}
 
           {t('addToCart')}
         </Button>
       </div>
+
+      {feedback && (
+        <div
+          className={cn(
+            'flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm',
+            feedback.type === 'success'
+              ? 'border-success/30 bg-success/10 text-success'
+              : 'border-error/30 bg-error/10 text-error',
+          )}
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+        >
+          {feedback.type === 'success' ? (
+            <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          ) : (
+            <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          )}
+
+          <p>{feedback.message}</p>
+        </div>
+      )}
     </section>
   );
 }

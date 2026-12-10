@@ -4,11 +4,20 @@
     "login": "Login",
     "register": "Register",
     "cart": "Cart",
+    "cartPrompt": {
+      "title": "Sign in to view your cart",
+      "description": "Log in or create an account to add products and manage your cart."
+    },
     "orders": "Order History",
     "logout": "Logout"
   },
   "passwordVisibility": {
     "show": "Show password",
     "hide": "Hide password"
+  },
+  "quantity": {
+    "label": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
   }
 }
