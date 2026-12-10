@@ -43,6 +43,7 @@ export default function CheckoutPage() {
 
         {createdOrder ? (
           <StateCard
+            action={{ label: t('states.success.viewOrders'), onClick: () => void navigate({ to: '/orders' }) }}
             className="mt-6"
             description={t('states.success.description', { orderNumber: createdOrder.orderNumber })}
             icon={<CircleCheckIcon aria-hidden="true" className="size-6" />}

@@ -15,6 +15,7 @@ import { Route as SharedRouteRouteImport } from './routes/_shared/route'
 import { Route as SharedIndexRouteImport } from './routes/_shared/index'
 import { Route as PrivateCartIndexRouteImport } from './routes/_private/cart/index'
 import { Route as PrivateCheckoutIndexRouteImport } from './routes/_private/checkout/index'
+import { Route as PrivateOrdersIndexRouteImport } from './routes/_private/orders/index'
 import { Route as PublicLoginIndexRouteImport } from './routes/_public/login/index'
 import { Route as PublicRegisterIndexRouteImport } from './routes/_public/register/index'
 import { Route as SharedProductsIdIndexRouteImport } from './routes/_shared/products/$id/index'
@@ -46,6 +47,11 @@ const PrivateCheckoutIndexRoute = PrivateCheckoutIndexRouteImport.update({
   path: '/checkout/',
   getParentRoute: () => PrivateRouteRoute,
 } as any)
+const PrivateOrdersIndexRoute = PrivateOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => PrivateRouteRoute,
+} as any)
 const PublicLoginIndexRoute = PublicLoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/': typeof SharedIndexRoute
   '/cart/': typeof PrivateCartIndexRoute
   '/checkout/': typeof PrivateCheckoutIndexRoute
+  '/orders/': typeof PrivateOrdersIndexRoute
   '/login/': typeof PublicLoginIndexRoute
   '/register/': typeof PublicRegisterIndexRoute
   '/products/$id/': typeof SharedProductsIdIndexRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/': typeof SharedIndexRoute
   '/cart': typeof PrivateCartIndexRoute
   '/checkout': typeof PrivateCheckoutIndexRoute
+  '/orders': typeof PrivateOrdersIndexRoute
   '/login': typeof PublicLoginIndexRoute
   '/register': typeof PublicRegisterIndexRoute
   '/products/$id': typeof SharedProductsIdIndexRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/_shared/': typeof SharedIndexRoute
   '/_private/cart/': typeof PrivateCartIndexRoute
   '/_private/checkout/': typeof PrivateCheckoutIndexRoute
+  '/_private/orders/': typeof PrivateOrdersIndexRoute
   '/_public/login/': typeof PublicLoginIndexRoute
   '/_public/register/': typeof PublicRegisterIndexRoute
   '/_shared/products/$id/': typeof SharedProductsIdIndexRoute
@@ -93,9 +102,22 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/cart/' | '/checkout/' | '/login/' | '/register/' | '/products/$id/'
+    | '/'
+    | '/cart/'
+    | '/checkout/'
+    | '/orders/'
+    | '/login/'
+    | '/register/'
+    | '/products/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cart' | '/checkout' | '/login' | '/register' | '/products/$id'
+  to:
+    | '/'
+    | '/cart'
+    | '/checkout'
+    | '/orders'
+    | '/login'
+    | '/register'
+    | '/products/$id'
   id:
     | '__root__'
     | '/_private'
@@ -104,6 +126,7 @@ export interface FileRouteTypes {
     | '/_shared/'
     | '/_private/cart/'
     | '/_private/checkout/'
+    | '/_private/orders/'
     | '/_public/login/'
     | '/_public/register/'
     | '/_shared/products/$id/'
@@ -159,6 +182,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivateCheckoutIndexRouteImport
       parentRoute: typeof PrivateRouteRoute
     }
+    '/_private/orders/': {
+      id: '/_private/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof PrivateOrdersIndexRouteImport
+      parentRoute: typeof PrivateRouteRoute
+    }
     '/_public/login/': {
       id: '/_public/login/'
       path: '/login'
@@ -186,11 +216,13 @@ declare module '@tanstack/react-router' {
 interface PrivateRouteRouteChildren {
   PrivateCartIndexRoute: typeof PrivateCartIndexRoute
   PrivateCheckoutIndexRoute: typeof PrivateCheckoutIndexRoute
+  PrivateOrdersIndexRoute: typeof PrivateOrdersIndexRoute
 }
 
 const PrivateRouteRouteChildren: PrivateRouteRouteChildren = {
   PrivateCartIndexRoute: PrivateCartIndexRoute,
   PrivateCheckoutIndexRoute: PrivateCheckoutIndexRoute,
+  PrivateOrdersIndexRoute: PrivateOrdersIndexRoute,
 }
 
 const PrivateRouteRouteWithChildren = PrivateRouteRoute._addFileChildren(

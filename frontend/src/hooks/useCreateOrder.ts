@@ -4,6 +4,7 @@ import { ApiError } from '@/services/api';
 import { createOrder } from '@/services/orders';
 
 import { cartKeys } from './useCart';
+import { ordersKeys } from './useOrders';
 import { productKeys } from './useProducts';
 import { useSession } from './useSession';
 
@@ -17,6 +18,7 @@ export function useCreateOrder() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: cartKeys.all }),
         queryClient.invalidateQueries({ queryKey: productKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ordersKeys.all }),
       ]);
     },
     onError: async (error) => {
