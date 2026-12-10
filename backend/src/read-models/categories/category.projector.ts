@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../../infrastructure/postgres/generated/client.js';
+import type { SqlQueryable } from '../../infrastructure/postgres/sql-queryable.types.js';
 import type { ViewProjector } from '../view-projector.types.js';
 import { CategoryRowsPostgresRepository } from './category-rows-postgres.repository.js';
 import type { CategoryRow } from './category-rows-postgres.repository.js';
@@ -14,7 +14,7 @@ export class CategoryProjector implements ViewProjector<CategoryRow> {
     private readonly views: CategoryViewsMongoRepository,
   ) {}
 
-  async load(db: Prisma.TransactionClient, id: string): Promise<CategoryRow | undefined> {
+  async load(db: SqlQueryable, id: string): Promise<CategoryRow | undefined> {
     return (await this.rows.load(db, [id])).at(0);
   }
 

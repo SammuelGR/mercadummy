@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../../infrastructure/postgres/generated/client.js';
+import type { SqlQueryable } from '../../infrastructure/postgres/sql-queryable.types.js';
 
 /** Row of the `load-categories` query. */
 export interface CategoryRow {
@@ -12,7 +12,7 @@ export interface CategoryRow {
 /** The `load-categories` query, shared by the worker and the rebuild. */
 @Injectable()
 export class CategoryRowsPostgresRepository {
-  load(db: Prisma.TransactionClient, ids: string[]): Promise<CategoryRow[]> {
+  load(db: SqlQueryable, ids: string[]): Promise<CategoryRow[]> {
     return db.$queryRaw<CategoryRow[]>`
       SELECT id, slug, name, version
       FROM categories

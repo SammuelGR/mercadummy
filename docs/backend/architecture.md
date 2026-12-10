@@ -82,7 +82,7 @@ Each process has a folder in `apps/` with its entrypoint (`main.ts`) and its roo
 | API          | `apps/api/main.ts`           | `ApiModule`    | REST API                                        |
 | Worker       | `apps/worker/main.ts`        | `WorkerModule` | Outbox polling (`OutboxPoller`)                 |
 | Admin script | `apps/cli/create-admin.ts`   | none           | Creates an `admin` account directly in PostgreSQL |
-| Rebuild      | `apps/cli/` (to implement)   |                | Projection rebuild; see `05-mongodb-reprocessing.md` |
+| Rebuild      | `apps/cli/rebuild-projections.ts` | `RebuildModule` | Projection rebuild (path A); see `05-mongodb-reprocessing.md` |
 
 The API and the worker run as independent processes within the same backend codebase. The worker is a NestJS application context without an HTTP server.
 
@@ -95,6 +95,7 @@ The API and the worker run as independent processes within the same backend code
 | `npm start`                | API from a build (`npm run build`)                           |
 | `npm run start:worker`     | Worker from the same build                                   |
 | `npm run admin:create`     | Creates an `admin` account; see `02-dummyjson-extraction.md` |
+| `npm run projections:rebuild` | Rebuilds the MongoDB views from PostgreSQL; see `05-mongodb-reprocessing.md` |
 | `npm run catalog:import`   | Imports the DummyJSON catalog through the API                |
 
 In development, the worker compiles to its own directory (`tsconfig.worker.json`), so the two watchers do not delete each other's output.
@@ -187,6 +188,7 @@ Files are named `<name>.<role>.ts`, with the name in kebab-case. The suffix stat
 | `.decorator.ts`                         | NestJS decorator                                                        | `current-session.decorator.ts`    |
 | `.exception.ts`                         | Exception classes                                                       | `api.exception.ts`                |
 | `.errors.ts`                            | Detection of driver errors                                              | `mongo.errors.ts`                 |
+| `.client.ts`                            | Wrapper around a database or driver client                              | `postgres-session.client.ts`      |
 | `.rules.ts`                             | Pure business rules shared by several files                             | `order-totals.rules.ts`           |
 | `.util.ts`                              | Pure technical helpers                                                  | `product-cursor.util.ts`          |
 | `.script.ts`                            | Lua scripts run by a Redis repository, next to it                       | `cart-lua.script.ts`              |
@@ -344,6 +346,7 @@ read-models/
 ├── read-models.module.ts               # view models, for queries and projection
 ├── projection.module.ts                # projection providers, for the worker and the rebuild
 ├── projector.service.ts                # routes each aggregate type to its projector
+├── projection-rebuild.service.ts       # path A of the rebuild, used by the CLI
 ├── view-projector.types.ts             # ViewProjector contract
 ├── view-indexes.service.ts             # schema indexes and search index of every view
 ├── save-view.util.ts                   # replace unless MongoDB holds a newer version
@@ -363,7 +366,7 @@ read-models/
 | Module             | Imported by                    | Provides                                                                |
 | ------------------ | ------------------------------ | ----------------------------------------------------------------------- |
 | `ReadModelsModule` | business modules, projection   | Mongoose models of the views                                            |
-| `ProjectionModule` | `apps/worker`, the rebuild     | `ProjectorService`, `ViewIndexesService`, `OutboxEventsPostgresRepository` |
+| `ProjectionModule` | `apps/worker`, the rebuild     | `ProjectorService`, `ProjectionRebuildService`, `ViewIndexesService`, `OutboxEventsPostgresRepository` |
 
 The API does not import `ProjectionModule`.
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../../infrastructure/postgres/generated/client.js';
+import type { SqlQueryable } from '../../infrastructure/postgres/sql-queryable.types.js';
 
 export interface OrderItemRow {
   productId: string;
@@ -28,7 +28,7 @@ export interface OrderRow {
  */
 @Injectable()
 export class OrderRowsPostgresRepository {
-  load(db: Prisma.TransactionClient, ids: string[]): Promise<OrderRow[]> {
+  load(db: SqlQueryable, ids: string[]): Promise<OrderRow[]> {
     return db.$queryRaw<OrderRow[]>`
       SELECT o.id, o.order_number, o.user_id, o.status::text AS status, o.created_at,
              o.total_quantity, o.total::text AS total, o.version,

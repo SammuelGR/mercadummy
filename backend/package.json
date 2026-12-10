@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "admin:create": "prisma generate && tsc --outDir dist-scripts && node dist-scripts/apps/cli/create-admin.js",
+    "projections:rebuild": "prisma generate && tsc --outDir dist-scripts && node dist-scripts/apps/cli/rebuild-projections.js",
     "catalog:import": "node tools/import-dummyjson.ts"
   },
   "dependencies": {

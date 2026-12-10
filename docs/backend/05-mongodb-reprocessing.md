@@ -2,7 +2,7 @@
 
 Instructions for rebuilding or fixing the views. Documents, indexes, load queries and the write function are in `04-mongodb-model.md`.
 
-> The application commands and tools mentioned here still **need to be implemented** together with the API.
+> The rebuild command is implemented as `npm run projections:rebuild`; the procedure below is what it runs.
 
 ## Principle
 
@@ -46,7 +46,14 @@ The API keeps writing to PostgreSQL during the rebuild. Events accumulate and ar
 
 ## Path A: rebuild with temporary collections
 
-Proposed application command: `projections:rebuild`, for one collection or for all of them. It uses the **same transformation function** as the worker.
+Application command: `projections:rebuild`, for one collection or for all of them. It uses the **same transformation function** as the worker.
+
+```sh
+npm run projections:rebuild              # categories, products and orders
+npm run projections:rebuild products     # only the products collection
+```
+
+The command runs steps 1 to 8 below in order: it acquires the lock and the snapshot on the **same PostgreSQL connection**, copies and checks the temporary collections, commits, swaps, reactivates failed events and releases the lock. On any error before the swaps it rolls back, releases the lock and exits with code `1`, leaving the current collections intact; running it again from the start cleans up the leftovers.
 
 Use **a single connection** to PostgreSQL from step 1 to step 8. Do not use a different pool connection for each command.
 
@@ -126,7 +133,7 @@ for (const name of ['categories', 'products', 'orders']) {
 }
 ```
 
-Each swap replaces the old collection and takes the indexes from the temporary one. The `products` search index (`product_search`) is not a schema index: when implementing the rebuild, confirm whether it follows the renamed collection and, if not, recreate it after the swap with `ViewIndexesService.ensureSearchIndexes`. **The three swaps are not a single operation**, and in-flight queries may be interrupted.
+Each swap replaces the old collection and takes the indexes from the temporary one. The `products` search index (`product_search`) is not a schema index: it does not follow the renamed collection, so the command recreates it after the swap with `ViewIndexesService.ensureSearchIndexes`. **The three swaps are not a single operation**, and in-flight queries may be interrupted.
 
 ### 7. Reactivate events that exhausted their attempts
 
@@ -254,6 +261,6 @@ When the API is ready:
 1. Run the migration and create test orders.
 2. Save a copy of the documents.
 3. Drop the MongoDB database.
-4. Rebuild through path A and compare with the copy.
+4. Rebuild with `npm run projections:rebuild` (path A) and compare with the copy.
 5. Repeat through path B.
 6. Repeat path A while new purchases are made, and check after the queue is empty.

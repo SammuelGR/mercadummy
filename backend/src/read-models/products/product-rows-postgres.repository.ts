@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../../infrastructure/postgres/generated/client.js';
+import type { SqlQueryable } from '../../infrastructure/postgres/sql-queryable.types.js';
 
 /** Row of the `load-products` query. Money and percentages come as text, so they never pass through a float. */
 export interface ProductRow {
@@ -24,7 +24,7 @@ export interface ProductRow {
  */
 @Injectable()
 export class ProductRowsPostgresRepository {
-  load(db: Prisma.TransactionClient, ids: string[]): Promise<ProductRow[]> {
+  load(db: SqlQueryable, ids: string[]): Promise<ProductRow[]> {
     return db.$queryRaw<ProductRow[]>`
       SELECT p.id, p.title, p.thumbnail, p.price::text AS price,
              p.discount_percentage::text AS discount_percentage, p.stock,

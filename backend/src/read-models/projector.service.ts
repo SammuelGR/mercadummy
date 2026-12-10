@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../infrastructure/postgres/generated/client.js';
+import type { SqlQueryable } from '../infrastructure/postgres/sql-queryable.types.js';
 import { CategoryProjector } from './categories/category.projector.js';
 import { OrderProjector } from './orders/order.projector.js';
 import type { OutboxAggregateType } from './outbox/outbox-event.types.js';
@@ -23,7 +23,7 @@ export class ProjectorService {
   }
 
   /** Reads PostgreSQL only; kept apart from `apply` so callers can tell PostgreSQL failures from view failures. */
-  async load(db: Prisma.TransactionClient, aggregateType: OutboxAggregateType, id: string): Promise<LoadedAggregate> {
+  async load(db: SqlQueryable, aggregateType: OutboxAggregateType, id: string): Promise<LoadedAggregate> {
     return { aggregateType, id, row: await this.projectors[aggregateType].load(db, id) };
   }
 
