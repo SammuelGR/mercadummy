@@ -1,0 +1,38 @@
+{
+  "eyebrow": "Welcome Back",
+  "title": "Login",
+  "fields": {
+    "email": {
+      "label": "Email",
+      "placeholder": "you@example.com"
+    },
+    "password": {
+      "label": "Password",
+      "placeholder": "Enter your password"
+    }
+  },
+  "validation": {
+    "email": {
+      "required": "Email is required",
+      "invalid": "Enter a valid email address",
+      "maxLength": "Email must be at most 254 characters"
+    },
+    "password": {
+      "required": "Password is required",
+      "maxLength": "Password must be at most 128 characters"
+    }
+  },
+  "errors": {
+    "invalidCredentials": "Invalid email or password",
+    "validation": "Please review your information and try again",
+    "unexpected": "Something went wrong. Please try again",
+    "fields": {
+      "email": "Enter a valid email address",
+      "password": "Enter a valid password"
+    }
+  },
+  "submit": "Login",
+  "submitting": "Signing in...",
+  "registerPrompt": "Don't have an account?",
+  "registerLink": "Register"
+}

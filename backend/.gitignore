@@ -1,0 +1,6 @@
+.env
+node_modules/
+dist/
+/src/infrastructure/postgres/generated/
+dist-worker/
+dist-scripts/

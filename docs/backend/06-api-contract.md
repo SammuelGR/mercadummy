@@ -1,6 +1,6 @@
 # API Contract
 
-REST routes of the API (NestJS, CQRS). The API is **not implemented** yet; this is the contract to follow.
+REST routes of the API (NestJS, CQRS). This is the contract the implementation follows; routes are added module by module.
 
 The paths below belong to the API and should not be confused with the front-end screen routes.
 
@@ -59,7 +59,7 @@ Cookie, CORS and `Origin` check details are in `03-redis.md`.
 
 | Extra field | When it appears |
 |---|---|
-| `fields[]` (`field`, `message`) | `VALIDATION_ERROR` |
+| `fields[]` (`field`, `message`) | `VALIDATION_ERROR` caused by the body; one entry per invalid field |
 | `items[]` (`productId`, `requested`, `available`) | `INSUFFICIENT_STOCK` and `PRODUCT_UNAVAILABLE` |
 | `existingId` | `CATEGORY_ALREADY_EXISTS` and `PRODUCT_ALREADY_EXISTS` |
 
@@ -70,6 +70,7 @@ Cookie, CORS and `Origin` check details are in `03-redis.md`.
 | 401 | `INVALID_CREDENTIALS` | wrong e-mail or password |
 | 403 | `FORBIDDEN` | the role does not allow the operation |
 | 403 | `INVALID_ORIGIN` | origin not allowed on a write |
+| 404 | `NOT_FOUND` | the route does not exist |
 | 404 | `PRODUCT_NOT_FOUND` | product missing or inactive |
 | 404 | `CART_ITEM_NOT_FOUND` | item is not in the cart |
 | 409 | `EMAIL_ALREADY_IN_USE` | e-mail already registered |
@@ -141,7 +142,7 @@ No body. **`204`**: ends the session and expires the cookie. The cart is kept.
 
 | Parameter | Type | Default | Rule |
 |---|---|---|---|
-| `search` | text | | searches the name, ignoring accents and case; up to 100 characters |
+| `search` | text | | every word must match a word of the name, description, brand or SKU, as its prefix, with the same stem (`watches` finds "watch") or, with 5 letters or more, with one typo; ignores accents and case; up to 100 characters |
 | `category` | slug | | one category; an unknown slug yields an empty list |
 | `inStock` | `true` or `false` | `false` | `true` shows only stock greater than zero |
 | `cursor` | text | | `nextCursor` from the previous response |
@@ -171,9 +172,10 @@ No body. **`204`**: ends the session and expires the cookie. The cart is kept.
 - `price` is the full price. `discountPercentage` is the integer shown on the badge; with `0`, the front end hides the badge.
 - `rating` may be missing.
 - `availabilityStatus`: `In Stock`, `Low Stock` or `Out of Stock`.
-- When the search or filters change, the front end discards the cursor.
+- **Order:** without `search`, catalog order: older products first. With `search`, relevance: matches in the name weigh more than matches in the description, brand or SKU, exact matches more than matches with a typo, and words close together more than scattered ones; ties follow the catalog order.
+- `nextCursor` is opaque and only continues the same listing: the same `search`, `category` and `inStock`. When the search or filters change, the front end discards the cursor.
 
-**Errors:** an invalid cursor or parameter yields `400 VALIDATION_ERROR`.
+**Errors:** an invalid cursor or parameter yields `400 VALIDATION_ERROR`, including a cursor from a listing with `search` used without it, or the opposite.
 
 ### `GET /products/:id`
 
@@ -327,7 +329,7 @@ Orders of the session user, from most recent to oldest. There is no pagination.
 
 Used by the migration script. They do not form a full product management: there are no routes to edit or delete.
 
-The script calls `POST /auth/login` with an `admin` account and sends the cookie on each call. There is no route to create an `admin`.
+The script calls `POST /auth/login` with an `admin` account and sends the cookie on each call. There is no route to create an `admin`: the account is created with `npm run admin:create` (see `02-dummyjson-extraction.md`).
 
 ### `POST /admin/categories`
 

@@ -1,8 +1,8 @@
 # PostgreSQL Model
 
-PostgreSQL is the write database and the source of truth. This document is the reference for the model: during implementation, the schema will be defined in `schema.prisma`, and table creation and evolution will be handled by Prisma migrations.
+PostgreSQL is the write database and the source of truth. The [Prisma schema](../../backend/prisma/schema.prisma) defines the tables, columns, and relationships documented here.
 
-Some definitions here cannot be expressed directly in `schema.prisma`, such as the `CHECK` constraints, the unique index on `lower(email)`, the partial outbox index and the identity starting at 1001. They must be added to the migration SQL.
+The [Prisma migrations](../../backend/prisma/migrations/) create and evolve the database. Their SQL defines the `CHECK` constraints, the unique index on `lower(email)`, the partial outbox index, and the identity columns, including order numbering starting at 1001.
 
 ## Model
 
@@ -122,7 +122,7 @@ System users: administrator and shopper.
 | `id` | `uuid` | no | `gen_random_uuid()` | Identifier |
 | `full_name` | `varchar(150)` | no | | Full name |
 | `email` | `varchar(254)` | no | | Login e-mail |
-| `password_hash` | `varchar(255)` | no | | Password hash |
+| `password_hash` | `varchar(255)` | no | | Password hash; see below |
 | `role` | `user_role` | no | `'user'` | Role |
 | `created_at` | `timestamptz` | no | `now()` | Creation |
 | `updated_at` | `timestamptz` | no | `now()` | Last change |
@@ -131,6 +131,10 @@ System users: administrator and shopper.
 |---|---|
 | `users_pkey` | `PRIMARY KEY (id)` |
 | `users_email_uq` | unique index on `lower(email)` |
+
+`email` is stored in lowercase. Login looks it up with `lower(email) = lower($1)`, which uses `users_email_uq`.
+
+`password_hash` uses scrypt from `node:crypto` (N = 2^15, r = 8, p = 3, 16-byte salt, 64-byte key) in the format `scrypt$N$r$p$salt$key`, with salt and key in `base64url`. Storing the parameters allows changing them later without invalidating existing hashes.
 
 ### categories
 

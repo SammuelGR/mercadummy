@@ -1,0 +1,23 @@
+{
+  "title": "Order History",
+  "orderNumber": "Order #{{orderNumber}}",
+  "status": {
+    "CONFIRMED": "Confirmed"
+  },
+  "items_one": "{{count}} item",
+  "items_other": "{{count}} items",
+  "quantity": "Qty {{quantity}}",
+  "unitPrice": "{{price}} each",
+  "states": {
+    "empty": {
+      "title": "No orders yet",
+      "description": "Once you place an order, it will show up here.",
+      "backToCatalog": "Back to catalog"
+    },
+    "error": {
+      "title": "Unable to load orders",
+      "description": "Something went wrong while fetching your orders. Please try again.",
+      "retry": "Try again"
+    }
+  }
+}
