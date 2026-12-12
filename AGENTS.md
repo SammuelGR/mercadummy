@@ -40,6 +40,7 @@ Read the relevant documentation before implementing or modifying a feature.
 - `frontend/`: frontend application.
 - `backend/`: backend application.
 - `docs/`: project documentation, organized by domain.
+- `documentos/`: academic deliverables and presentations required by the course.
 
 Keep frontend and backend source code, dependencies, scripts, and configuration within their respective directories.
 
