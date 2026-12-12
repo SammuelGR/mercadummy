@@ -1,156 +1,99 @@
-# Mercadummy 🛒💸
+<h1>
+  <img src="frontend/public/favicon.webp" alt="" width="28" align="absmiddle" />
+  Mercadummy
+</h1>
 
-## Development
+E-commerce prototype built with **CQRS**, **Transactional Outbox**, and **polyglot persistence** across PostgreSQL, MongoDB, and Redis.
 
-### Backend
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
 
-Requirements: Node.js 22 (22.22.3+) or 24 (24.15.0+), and Docker to run the databases locally.
+![Mercadummy catalog](docs/assets/catalog-preview.webp)
 
-The backend runs as two processes: the **API** and the **outbox worker**, which copies every change in PostgreSQL to the MongoDB views read by the catalog. Run all commands below in `backend/`.
+## Overview
 
-#### Step by step
+- **Catalog & Search:** browse products with full-text search (prefix, stemming, and typo tolerance), category and stock filters, and cursor pagination.
+- **Product Details:** image gallery, pricing, discount badges, availability, and specifications.
+- **Auth & Cart:** cookie-based sessions with `user` and `admin` roles, plus persistent shopping carts.
+- **Checkout & History:** transactional stock validation, idempotent order placement, and order history snapshots.
 
-1. **Configure the environment.** Copy `.env.example` to `.env`. The defaults work with the local containers. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the admin account created in step 6.
+### Polyglot Persistence
 
-   ```bash
-   cp .env.example .env
-   ```
+| Database   | Library / Engine      | Responsibility                                                                                |
+| ---------- | --------------------- | --------------------------------------------------------------------------------------------- |
+| PostgreSQL | Prisma                | Source of truth for users, catalog, transactional checkout/stock, and `outbox_events`         |
+| MongoDB    | Mongoose + `mongot`   | Screen-shaped read projections and catalog search, synced asynchronously by the outbox worker |
+| Redis      | `node-redis` + Lua    | Ephemeral sessions (`24h`) and shopping carts (`7d`) with atomic stock/quantity operations    |
 
-2. **Start the databases** (PostgreSQL, MongoDB and Redis). Skip this step if you set the URLs of your own databases in `.env`. MongoDB runs the `mongodb/mongodb-atlas-local` image, which includes `mongot`, required by the catalog search. It is a single-node replica set, so `MONGODB_URL` needs `?directConnection=true`.
+## Tech Stack
 
-   ```bash
-   docker compose up -d --wait
-   ```
+- **Backend:** Node.js, TypeScript, NestJS (`@nestjs/cqrs`), Prisma, Mongoose, `node-redis`, `class-validator`
+- **Frontend:** React 19, TypeScript, Vite, TanStack Router, TanStack Query, TanStack Form, Zod, Tailwind CSS v4, i18next
+- **Catalog Seed:** [DummyJSON](https://dummyjson.com) (24 categories and 194 products imported through the API)
 
-3. **Install the dependencies and create the PostgreSQL tables.**
+## Running Locally
 
-   ```bash
-   npm install
-   npx prisma migrate deploy
-   ```
+### Prerequisites
 
-4. **Start the API** on `http://localhost:3000`, in its own terminal.
+- **Node.js** `22` (`22.22.3+`) or `24` (`24.15.0+`)
+- **Docker** (with Docker Compose)
 
-   ```bash
-   npm run start:dev
-   ```
-
-5. **Start the worker** in a second terminal. It creates the MongoDB indexes, including the search index, and keeps the views up to date. Without it, the catalog stays empty.
-
-   ```bash
-   npm run start:worker:dev
-   ```
-
-6. **Create the admin account**, once. It uses `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_FULL_NAME` from `.env`, or from the command line.
-
-   ```bash
-   npm run admin:create
-   ```
-
-7. **Import the catalog** from DummyJSON (24 categories, 194 products) through the API. It logs in with the same admin account. Running it again only creates what is missing.
-
-   ```bash
-   npm run catalog:import
-   ```
-
-8. **Check the catalog.** Products appear after the worker processes the events, usually within a second.
-
-   ```bash
-   curl http://localhost:3000/categories
-   curl "http://localhost:3000/products?limit=3"
-   ```
-
-To run from a build instead of watch mode, use `npm run build`, then `npm start` and `npm run start:worker`.
-
-#### Scripts
-
-| Script                     | What it does                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `npm run start:dev`        | Starts the API in watch mode, compiled to `dist/`                                                  |
-| `npm run start:worker:dev` | Starts the outbox worker in watch mode, compiled to `dist-worker/` so it does not clash with the API |
-| `npm run build`            | Compiles the API and the worker to `dist/`                                                         |
-| `npm start`                | Starts the API from the build                                                                      |
-| `npm run start:worker`     | Starts the worker from the build                                                                   |
-| `npm run admin:create`     | Creates an `admin` account in PostgreSQL from `ADMIN_*`; fails without changes if the e-mail exists |
-| `npm run catalog:import`   | Imports the DummyJSON catalog through the API (`CATALOG_API_URL`); existing records are skipped    |
-| `npm run typecheck`        | Checks the TypeScript types                                                                        |
-| `npm run lint`             | Runs ESLint; `npm run lint:fix` applies automatic fixes                                            |
-| `npm run format:check`     | Checks the formatting with Prettier; `npm run format` rewrites the files                           |
-
-The scripts that compile code run `prisma generate` first, so the Prisma client always matches `prisma/schema.prisma`. `admin:create` compiles to `dist-scripts/`. `catalog:import` imports nothing from the backend, and Node runs `tools/import-dummyjson.ts` directly.
-
-The environment variables are described in `backend/.env.example` and in [Backend Architecture](docs/backend/architecture.md#configuration). The import is detailed in [DummyJSON Extraction](docs/backend/02-dummyjson-extraction.md#running-the-migration).
-
-#### Validation
-
-Before reporting a change as ready:
+### 1. Start databases and configure the backend
 
 ```bash
-npm run typecheck
-npm run lint
-npm run format:check
-npm run build
+cd backend
+cp .env.example .env
+docker compose up -d --wait
+npm install
+npx prisma migrate deploy
 ```
 
-#### Troubleshooting
+### 2. Start the API and Outbox Worker
 
-Run the commands below in `backend/`.
+Run both processes in separate terminals inside `backend/`:
 
-**The worker logs `MongoDB search index sync failed ... Topology cache is unavailable`.**
-
-`mongot`, the search process inside the `mongodb/mongodb-atlas-local` container, cannot connect to `mongod`. A few seconds after the container is created, this is expected: `mongot` is still starting, and the worker retries every `WORKER_RETRY_DELAY_MS`. If it persists, check whether `mongot`'s internal user exists:
+**Terminal 1 — API** (`http://localhost:3000`):
 
 ```bash
-docker compose exec mongodb mongosh --quiet "mongodb://127.0.0.1:27017/admin?directConnection=true" \
-  --eval 'db.getUsers().users.map((u) => u.user)'
+npm run start:dev
 ```
 
-An empty list means the container's first initialization was interrupted before creating `mongotUser`; the container logs show `Detected unclean shutdown` right after `replSetInitiate`. The image only initializes an empty volume, so restarting does not fix it. Recreate the MongoDB volumes; PostgreSQL and Redis are not affected:
+**Terminal 2 — Outbox Worker** (creates MongoDB indexes and projects PostgreSQL changes):
 
 ```bash
-docker compose rm -sf mongodb
-docker volume rm mercadummy-dev_mongodb-atlas-data mercadummy-dev_configdb mercadummy-dev_mongot
-docker compose up -d --wait mongodb
+npm run start:worker:dev
 ```
 
-Then run the check above again, which must list `mongotUser`, and start the worker. MongoDB only holds views, so nothing is lost: if PostgreSQL already has data, requeue it with `requeue-all` from [MongoDB Reprocessing](docs/backend/05-mongodb-reprocessing.md#path-b-requeue-records).
+### 3. Seed the catalog (first run)
 
-**The worker or the API logs `MongoDB connection is unavailable` while the container is healthy.**
-
-`MONGODB_URL` lacks `?directConnection=true`. The container is a single-node replica set that advertises its internal host name, which is not reachable from outside Docker.
-
-**The MongoDB container exits with `Unable to acquire security key[s]`.**
-
-The data volume was created by another MongoDB image, such as the former `mongo:8.3`. `compose.yaml` now uses the `mongodb-atlas-data` volume; remove the old volume with `docker volume rm mercadummy-dev_mongodb-data`.
-
-**The catalog search returns nothing, but the catalog lists products.**
-
-The search index does not exist yet, or `mongot` is still building it. The worker creates it on startup and logs `MongoDB search index created`; the build runs in the background and takes a few seconds.
-
-### Frontend
-
-Requirements: Node.js 22 (22.22.3+) or 24 (24.15.0+), and the backend running. Run all commands below in `frontend/`.
-
-1. Configure the environment (`VITE_API_URL` points to the backend API, defaulting to `http://localhost:3000`):
-
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Install dependencies and start the dev server (`http://localhost:5173`):
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-#### Validation
-
-Before reporting a change as ready:
+With the API and Worker running, create the admin account and import the DummyJSON catalog (uses `ADMIN_*` from `backend/.env`):
 
 ```bash
-npm run typecheck
-npm run lint
-npm run format:check
-npm run build
+cd backend
+npm run admin:create
+npm run catalog:import
 ```
+
+### 4. Start the frontend
+
+In a new terminal:
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open **`http://localhost:5173`** in your browser.
+
+## Repository Structure
+
+- `backend/` — NestJS REST API, outbox worker, Prisma schema, and DummyJSON import script
+- `frontend/` — React single-page application
+- `docs/` — Technical specifications, data models, and API contract
+- `documentos/` — Academic deliverables and presentations for the course
